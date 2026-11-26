@@ -109,14 +109,17 @@ preview dei contenuti e parole chiave salgono verso l'alto su piani di profondit
 diversi, passando dietro (e qualcuna davanti) alle lettere. Dura **220vh di
 scorrimento** su desktop e **200vh** su mobile.
 
-Alla fine il nome **non sparisce**: e' sempre lo stesso elemento e se ne va a
-posare **sopra la bolla** del Chi sono. Il titolo vive su un livello fisso tutto
-suo (`#nameFly`, fuori dalla scena 3D): resta al centro dello schermo finche'
-scorri la hero, poi rimpicciolisce — da tutta larghezza a circa l'84% della
-bolla — si centra su di lei e si ferma appena sopra, davanti alla foto. Il
-movimento e' legato allo scorrimento, quindi va avanti e indietro con te.
-Lo fa `initNomeVolante` in `main.js`: per spostare il punto d'arrivo si toccano
-`sFin` (quanto rimpicciolisce) e `dyFin` (quanto sta in alto).
+Alla fine della sezione il nome **si sbriciola**: ogni lettera si spacca in sei
+cocci che combaciano (i tagli partono tutti dallo stesso punto, come un vetro
+rotto), e i pezzi volano via uno dopo l'altro girando e spegnendosi. Li costruisce
+`spaccaLettera` in `main.js` — `COCCI` e' quanti pezzi per lettera, `via` quanta
+strada fanno, `dl` il ritardo con cui partono — e li muove lo scorrimento con la
+variabile `--q`: se torni su, la scritta si ricompone da sola.
+
+Subito dopo **tutta la hero va in dissolvenza** (aloni, elementi volanti e velo
+sfumano insieme con la variabile `--fine`, piu' un ultimo velo che sale dal fondo):
+quando il palco si stacca e lascia il posto al Chi sono e' gia' diventato un
+rettangolo del colore della pagina, cosi' non si vede nessun taglio netto.
 
 - **Prospettiva vera**: tutto vive in uno spazio 3D (`perspective: 1150px`). Gli
   elementi lontani sono più piccoli, più sfocati, più spenti e si muovono di meno —
@@ -158,6 +161,7 @@ anche qui dentro. Finché non c'è, resta un segnaposto sfumato con il titolo.
 | Dove | Cosa fa | Dove si regola |
 |---|---|---|
 | Nome in hero | Entra lettera per lettera da dietro una maschera | `style.css` → `@keyframes charUp` |
+| Nome in hero, uscita | A fine sezione si rompe in cocci che volano via | `main.js` → `spaccaLettera`, `style.css` → `.coccio` |
 | Titoli di sezione | Allo scroll ogni parola sale da dietro una maschera | `style.css` → `[data-anim="rise"]` |
 | Paragrafi | Allo scroll ogni parola si schiarisce e mette a fuoco | `style.css` → `[data-anim="fade"]` |
 | Bottoni magnetici | Si inclinano verso il cursore | attributo `data-magnet` |

@@ -163,6 +163,93 @@
   const CAN_HOVER = window.matchMedia("(hover:hover)").matches;
 
   /* ---------- 2b. NOME IN HERO: una lettera alla volta ---------- */
+  /* quanti pezzi per lettera: abbastanza per leggere la rottura, non tanti
+     da far faticare il telefono */
+  const COCCI = 6;
+
+  /* Spacca una lettera in COCCI pezzi che combaciano fra loro: i tagli
+     partono tutti dallo stesso punto dentro la lettera e arrivano al bordo,
+     come un vetro che si rompe. Ogni pezzo e' una copia della lettera
+     ritagliata, con la sua direzione di volo, la sua rotazione e il suo
+     ritardo. I numeri sono casuali ma sempre gli stessi, cosi' la rottura
+     e' identica a ogni visita e non sembra un difetto. */
+  function spaccaLettera(outer, ch, idx) {
+    let seme = (idx * 7919 + ch.charCodeAt(0) * 40503) % 2147483647 || 7;
+    const caso = () => { seme = (seme * 48271) % 2147483647; return seme / 2147483647; };
+
+    const cx = 36 + caso() * 28;               /* centro della rottura, in % */
+    const cy = 34 + caso() * 32;
+    const giro = Math.PI * 2, passo = giro / COCCI;
+
+    /* un taglio per ogni pezzo: sbilanciati, ma senza accavallarsi */
+    const ang = [];
+    for (let k = 0; k < COCCI; k++) ang.push((k + 0.5) * passo + (caso() - 0.5) * passo * 0.6);
+
+    /* dove il taglio incontra il bordo della lettera */
+    const bordo = a => {
+      const dx = Math.cos(a), dy = Math.sin(a);
+      let t = Infinity;
+      if (dx > 1e-6) t = Math.min(t, (100 - cx) / dx);
+      if (dx < -1e-6) t = Math.min(t, -cx / dx);
+      if (dy > 1e-6) t = Math.min(t, (100 - cy) / dy);
+      if (dy < -1e-6) t = Math.min(t, -cy / dy);
+      return [cx + dx * t, cy + dy * t];
+    };
+    /* i quattro spigoli vanno dati al pezzo che li contiene, altrimenti
+       restano fuori e la lettera non si ricompone */
+    const spigoli = [[0, 0], [100, 0], [100, 100], [0, 100]].map(p => ({
+      p: p, a: Math.atan2(p[1] - cy, p[0] - cx)
+    }));
+
+    for (let k = 0; k < COCCI; k++) {
+      const a0 = ang[k];
+      const a1 = k === COCCI - 1 ? ang[0] + giro : ang[k + 1];
+      const dentro = spigoli.map(s => {
+        let a = s.a;
+        while (a < a0) a += giro;
+        return { a: a, p: s.p };
+      }).filter(s => s.a < a1).sort((m, n) => m.a - n.a);
+
+      const pts = [[cx, cy], bordo(a0)]
+        .concat(dentro.map(s => s.p), [bordo(a1)]);
+
+      /* direzione: ogni pezzo scappa dalla parte sua, con una spinta verso
+         l'alto come tutto il resto della hero */
+      let mx = 0, my = 0;
+      pts.forEach(p => { mx += p[0]; my += p[1]; });
+      mx = mx / pts.length - 50; my = my / pts.length - 50;
+      const l0 = Math.hypot(mx, my) || 1;
+      const vx = (mx / l0) * 1.35 + (caso() - 0.5) * 0.5;
+      const vy = (my / l0) - 1.05 + (caso() - 0.5) * 0.5;
+      const l1 = Math.hypot(vx, vy) || 1;
+      /* quanta strada fa: in altezze di lettera, cosi' sul telefono i pezzi
+         restano vicini alla scritta invece di schizzare fuori schermo */
+      const via = 0.42 + caso() * 1.15;
+      /* i pezzi non partono tutti insieme: una lettera dopo l'altra */
+      const dl = Math.min(0.46, idx * 0.025 + caso() * 0.16);
+
+      const el = document.createElement("span");
+      el.className = "coccio";
+      el.setAttribute("aria-hidden", "true");
+      const copia = document.createElement("span");
+      copia.className = "char__in";
+      copia.textContent = ch;
+      el.appendChild(copia);
+
+      el.style.clipPath = "polygon(" +
+        pts.map(p => p[0].toFixed(1) + "% " + p[1].toFixed(1) + "%").join(",") + ")";
+      el.style.setProperty("--dx", ((vx / l1) * via).toFixed(3));
+      el.style.setProperty("--dy", ((vy / l1) * via).toFixed(3));
+      el.style.setProperty("--dz", ((caso() * 2 - 1) * 150).toFixed(0));
+      el.style.setProperty("--rx", (caso() * 2 - 1).toFixed(2));
+      el.style.setProperty("--ry", (caso() * 2 - 1).toFixed(2));
+      el.style.setProperty("--rt", ((caso() * 2 - 1) * 190).toFixed(0));
+      el.style.setProperty("--dl", dl.toFixed(3));
+      el.style.setProperty("--k", (1 / (1 - dl)).toFixed(3));
+      outer.appendChild(el);
+    }
+  }
+
   function initHeroName() {
     const h1 = $("#heroName");
     if (!h1) return;
@@ -183,6 +270,7 @@
           inner.className = "char__in";
           inner.textContent = ch;
           outer.appendChild(inner);
+          spaccaLettera(outer, ch, i);
         }
         outer.style.setProperty("--i", i++);
         line.appendChild(outer);
@@ -390,8 +478,9 @@
     const items = buildField(field, small);
     if (!items.length) return;
 
+    const stage = $("#heroStage");
     let vh = window.innerHeight, vw = window.innerWidth;
-    let target = 0, cur = 0, raf = null, last = 0;
+    let target = 0, cur = 0, raf = null, last = 0, rotta = false;
 
     /* entrata al caricamento: ogni elemento si avvicina e si accende */
     let t0 = performance.now();
@@ -412,6 +501,10 @@
       if (Math.abs(target - cur) < 0.0002) cur = target;
       const p = cur;
 
+      /* FINALE: negli ultimi centimetri la scena si spegne tutta insieme,
+         cosi' il passaggio al "Chi sono" e' una dissolvenza e non un taglio */
+      const fine = Math.min(1, Math.max(0, (p - 0.80) / 0.16));
+
       for (let n = 0; n < items.length; n++) {
         const it = items[n];
         const t = (p - it.start) / it.dur;
@@ -429,7 +522,7 @@
 
         const y = (it.y0 - t * it.travel) * vh / 100 + (1 - ii) * 70;
         const z = it.z0 + t * it.zt - (1 - ii) * 240;
-        const op = Math.min(1, t / 0.14) * Math.min(1, (1 - t) / 0.14) * it.maxOp * ii;
+        const op = Math.min(1, t / 0.14) * Math.min(1, (1 - t) / 0.14) * it.maxOp * ii * (1 - fine);
 
         it.el.style.transform =
           "translate3d(" + (it.xp * vw / 100).toFixed(1) + "px," +
@@ -437,12 +530,23 @@
         it.el.style.opacity = op.toFixed(3);
       }
 
-      /* il nome si allontana e sfuma solo nell'ultimo tratto, per passare al Chi sono */
-      /* Il titolo non sta piu' qui dentro: se ne occupa initNomeVolante.
-         Qui resta solo il velo, che sfuma quando la hero finisce. */
-      const out = Math.min(1, Math.max(0, (p - 0.84) / 0.16));
+      /* IL NOME SI SBRICIOLA: alla fine della sua sezione le lettere si
+         spaccano e i cocci se ne vanno uno dopo l'altro. E' legato allo
+         scorrimento: se torni su, la scritta si ricompone. */
+      if (name) {
+        const rot = Math.min(1, Math.max(0, (p - 0.70) / 0.18));
+        /* parte di slancio e poi rallenta, come pezzi lanciati */
+        name.style.setProperty("--q", (1 - Math.pow(1 - rot, 2)).toFixed(4));
+        if ((rot > 0.0005) !== rotta) {
+          rotta = rot > 0.0005;
+          name.classList.toggle("si-rompe", rotta);
+        }
+      }
+
+      /* il velo dietro al nome e tutta la hero sfumano insieme */
       const host = c3d || name;
-      host.style.setProperty("--nop", (1 - Math.pow(out, 1.7)).toFixed(3));
+      host.style.setProperty("--nop", (1 - Math.pow(fine, 1.7)).toFixed(3));
+      if (stage) stage.style.setProperty("--fine", fine.toFixed(3));
       if (cue) cue.style.setProperty("--cue", Math.max(0, 1 - p * 8).toFixed(3));
 
       last = now;
@@ -660,48 +764,6 @@
     card.addEventListener("pointerleave", reset);
   }
 
-  /* ---------- 6b. IL TITOLO CHE SI POSA SULLA BOLLA ---------- */
-  /* Lo stesso titolo della hero: resta al centro dello schermo finche'
-     scorri la hero, poi rimpicciolisce e si posa sulla bolla del "Chi sono",
-     davanti alla foto. Il movimento e' legato allo scorrimento, quindi va
-     avanti e indietro insieme a te. */
-  function initNomeVolante() {
-    const fly = $("#nameFly");
-    const nome = $("#heroName");
-    const bolla = $("#portrait");
-    if (!fly || !nome || !bolla) return;
-
-    const disegna = () => {
-      const r = bolla.getBoundingClientRect();
-      const vw = window.innerWidth, vh = window.innerHeight;
-      if (!r.width) return;
-
-      /* t = 0 quando la bolla e' ancora sotto lo schermo (titolo al centro),
-         t = 1 quando la bolla e' a posto (titolo appoggiato su di lei) */
-      const da = vh * 1.25, a = vh * 0.35;
-      const t = Math.min(1, Math.max(0, (da - r.top) / (da - a)));
-      const e = 1 - Math.pow(1 - t, 3);
-
-      const base = nome.offsetWidth || 1;
-      const sFin = (r.width * 0.84) / base;          /* un po' piu' stretto della bolla */
-      const dxFin = r.left + r.width / 2 - vw / 2;
-      /* si appoggia SOPRA la bolla: il bordo basso delle lettere sfiora i
-         capelli, la faccia resta libera */
-      const dyFin = r.top - r.height * 0.22 - vh / 2;
-
-      const s = 1 + (sFin - 1) * e;
-      nome.style.transform =
-        "translate(" + (dxFin * e).toFixed(1) + "px," + (dyFin * e).toFixed(1) + "px)" +
-        " scale(" + s.toFixed(4) + ")";
-    };
-    /* Lo scorrimento chiama direttamente il calcolo: e' una lettura e una
-       scrittura di stile, e cosi' il titolo non resta mai indietro nemmeno
-       quando il browser rallenta i frame. */
-    disegna();
-    window.addEventListener("scroll", disegna, { passive: true });
-    window.addEventListener("resize", disegna, { passive: true });
-  }
-
   /* ---------- 7. FOTO RITRATTO ---------- */
   function initPortrait() {
     const frame = $("#portrait");
@@ -742,7 +804,6 @@
     initHeroName();
     initHeroScroll();
     initPortrait();
-    initNomeVolante();
     initMagnet();
     initReveal();
     initTextAnim();

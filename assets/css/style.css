@@ -286,14 +286,31 @@ body.menu-open .menu__link{animation:menuIn .55s var(--ease-out) forwards;}
   position:sticky;top:0;height:100svh;overflow:hidden;
   background:var(--ink);
   perspective:1150px;perspective-origin:50% 50%;
+  /* 0 durante la hero, 1 quando la sezione sta finendo: spegne la scena,
+     cosi' il passaggio al "Chi sono" e' una dissolvenza e non un taglio */
+  --fine:0;
+}
+/* l'ultimo velo: sale dal fondo e scioglie la hero nel colore della pagina */
+.hero__stage::after{
+  content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
+  background:linear-gradient(to bottom,
+    rgba(22,21,21,0) 0%,
+    rgba(22,21,21,.5) 40%,
+    var(--ink) 82%);
+  opacity:var(--fine);
 }
 
-/* aloni di fondo, fermi */
+/* aloni di fondo, fermi. La dissolvenza finale la fanno gli aloni stessi
+   (--bo e' la loro opacita' di partenza): sul contenitore darebbe noia
+   all'animazione di entrata. */
 .hero__amb{position:absolute;inset:0;z-index:0;pointer-events:none;}
-.hero__amb .blob{aspect-ratio:1;opacity:.44;filter:blur(64px) saturate(1.18);}
+.hero__amb .blob{
+  aspect-ratio:1;filter:blur(64px) saturate(1.18);
+  opacity:calc(var(--bo,.44) * (1 - var(--fine,0)));
+}
 .hero__amb .a1{width:min(62vw,780px);top:-20%;left:-18%;}
 .hero__amb .a2{width:min(54vw,660px);bottom:-24%;right:-16%;}
-.hero__amb .a3{width:min(40vw,480px);top:56%;right:10%;opacity:.26;}
+.hero__amb .a3{width:min(40vw,480px);top:56%;right:10%;--bo:.26;}
 
 /* spazio 3D condiviso da nome ed elementi che volano */
 .hero__3d{
@@ -324,21 +341,12 @@ body.menu-open .menu__link{animation:menuIn .55s var(--ease-out) forwards;}
   pointer-events:none;
 }
 
-/* Il titolo sta su un livello fisso tutto suo: al centro dello schermo
-   mentre scorri la hero, poi lo stesso elemento rimpicciolisce e si posa
-   sulla bolla del "Chi sono" (lo muove initNomeVolante). */
-.name-fly{
-  position:fixed;inset:0;z-index:40;
-  display:grid;place-items:center;
-  padding-inline:var(--gutter);
-  pointer-events:none;
-}
+/* il nome resta fermo al centro della hero: non va da nessuna parte,
+   alla fine della sezione si rompe in cocci (vedi .coccio) */
 .hero__name{
   width:100%;max-width:var(--maxw);
   font-size:clamp(3.2rem,17vw,11.5rem);
   display:flex;flex-direction:column;
-  transform-origin:50% 50%;
-  will-change:transform;
   /* tiene il nome leggibile anche sopra le zone piu' accese */
   text-shadow:0 4px 48px rgba(13,12,12,.6);
 }
@@ -347,6 +355,7 @@ body.menu-open .menu__link{animation:menuIn .55s var(--ease-out) forwards;}
 
 /* ogni lettera entra dal basso, sfalsata */
 .char{
+  position:relative;
   display:inline-block;will-change:transform;
   transform:translate3d(0,110%,0) rotate(7deg);
   opacity:0;
@@ -362,6 +371,35 @@ body.menu-open .menu__link{animation:menuIn .55s var(--ease-out) forwards;}
   100%{transform:translate3d(0,0,0) rotate(0);opacity:1;}
 }
 .char__in{display:inline-block;}
+
+/* ---- la rottura: a fine hero ogni lettera si spacca in cocci ----
+   Ogni coccio e' una copia della lettera ritagliata con un clip-path: i
+   tagli partono tutti dallo stesso punto e arrivano al bordo, come un vetro
+   che si rompe, quindi i pezzi combaciano e insieme ricompongono la lettera.
+   --q (0 → 1) arriva dallo scorrimento: ogni pezzo aspetta il suo turno
+   (--dl), poi vola nella sua direzione (--dx/--dy/--dz), gira e si spegne.
+   Si regola tutto in main.js, in spaccaLettera. */
+.coccio{
+  position:absolute;inset:0;
+  visibility:hidden;
+  /* avanzamento del singolo pezzo: 0 finche' non tocca a lui */
+  --t:clamp(0,calc((var(--q,0) - var(--dl,0)) * var(--k,1)),1);
+  transform:
+    perspective(760px)
+    translate3d(calc(var(--dx,0) * var(--t) * 1em),
+                calc(var(--dy,0) * var(--t) * 1em),
+                calc(var(--dz,0) * var(--t) * 1px))
+    rotate3d(var(--rx,0),var(--ry,0),1,calc(var(--rt,0) * var(--t) * 1deg))
+    scale(calc(1 - .5 * var(--t)));
+  /* resta pieno per un pezzo di strada, poi sfuma: sembra polvere */
+  opacity:clamp(0,calc((1 - var(--t)) * 1.7),1);
+  will-change:transform,opacity;
+}
+.hero__name.si-rompe .coccio{visibility:visible;}
+/* mentre si rompe la lettera intera non serve piu': restano i suoi cocci */
+.hero__name.si-rompe .char > .char__in{opacity:0;}
+/* i pezzi devono poter uscire dalla riga */
+.hero__name.si-rompe .hero__line{overflow:visible;}
 
 /* ---- elementi che salgono: palline, preview, parole ---- */
 .hero-item{
