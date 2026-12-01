@@ -14,17 +14,26 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+# Due lavori separati, come nello schema ufficiale di GitHub: prima si
+# prepara il pacchetto del sito, poi lo si pubblica. Tenerli insieme faceva
+# fallire la pubblicazione, perche' cercava il pacchetto un attimo prima che
+# fosse registrato.
 jobs:
-  deploy:
+  prepara:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: '.'
+
+  pubblica:
+    needs: prepara
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
