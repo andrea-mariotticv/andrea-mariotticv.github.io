@@ -555,10 +555,11 @@
          spaccano e i cocci se ne vanno uno dopo l'altro. E' legato allo
          scorrimento: se torni su, la scritta si ricompone. */
       if (name) {
-        /* Secondo tempo: solo adesso, a sfondo gia' nero e a un soffio dal
-           "Chi sono", il nome si sbriciola. Finisce prima che la hero si
-           stacchi, cosi' nessun coccio se ne va via con il palco. */
-        const rot = Math.min(1, Math.max(0, (p - 0.88) / 0.105));
+        /* Secondo tempo: a sfondo gia' nero da un pezzo e ormai a ridosso
+           del "Chi sono", il nome si sbriciola. L'ultimo coccio sparisce a
+           0.995, cioe' un attimo prima che la hero si stacchi: nessun pezzo
+           se ne va via scivolando con il palco. */
+        const rot = Math.min(1, Math.max(0, (p - 0.91) / 0.085));
         /* parte di slancio e poi rallenta, come pezzi lanciati */
         name.style.setProperty("--q", (1 - Math.pow(1 - rot, 2)).toFixed(4));
         if ((rot > 0.0005) !== rotta) {
