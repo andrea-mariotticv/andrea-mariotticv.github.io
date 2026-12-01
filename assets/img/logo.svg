@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 73 42" width="73" height="42" role="img" aria-label="Andrea Mariotti">
+  <title>Andrea Mariotti</title>
+  <!-- Marchio AM: un segno solo che e' tutte e due le lettere.
+       Il tratto in discesa al centro e' condiviso: per la A e' la gamba
+       destra, per la M e' l'asta di sinistra. A sinistra la traversa chiude
+       la A, a destra la M si completa con la punta che risale e l'asta
+       dritta. Nessun fondo e nessun font: solo il contorno, riempito con il
+       gradiente del brand (verde - ciano - blu). -->
+  <defs>
+    <linearGradient id="am-brand" x1="0" y1="0" x2="73" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2BE88C"/>
+      <stop offset=".5" stop-color="#22D3EE"/>
+      <stop offset="1" stop-color="#2B6BFF"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#am-brand)">
+    <path d="M0 42 21 0h10l16 32L63 0h10v42H63V20L52 42H42L26 10 10 42Z"/>
+    <rect x="10" y="26" width="32" height="8"/>
+  </g>
+</svg>

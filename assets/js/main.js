@@ -502,8 +502,9 @@
       const p = cur;
 
       /* FINALE: negli ultimi centimetri la scena si spegne tutta insieme,
-         cosi' il passaggio al "Chi sono" e' una dissolvenza e non un taglio */
-      const fine = Math.min(1, Math.max(0, (p - 0.80) / 0.16));
+         cosi' il passaggio al "Chi sono" e' una dissolvenza e non un taglio.
+         Parte dopo lo sbriciolamento del nome, non insieme a lui. */
+      const fine = Math.min(1, Math.max(0, (p - 0.86) / 0.12));
 
       for (let n = 0; n < items.length; n++) {
         const it = items[n];
@@ -534,7 +535,9 @@
          spaccano e i cocci se ne vanno uno dopo l'altro. E' legato allo
          scorrimento: se torni su, la scritta si ricompone. */
       if (name) {
-        const rot = Math.min(1, Math.max(0, (p - 0.70) / 0.18));
+        /* si rompe in fondo alla hero, quando le anteprime che salgono
+           hanno quasi finito di passare */
+        const rot = Math.min(1, Math.max(0, (p - 0.78) / 0.15));
         /* parte di slancio e poi rallenta, come pezzi lanciati */
         name.style.setProperty("--q", (1 - Math.pow(1 - rot, 2)).toFixed(4));
         if ((rot > 0.0005) !== rotta) {

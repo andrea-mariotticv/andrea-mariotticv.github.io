@@ -206,11 +206,10 @@ ul{list-style:none;}
 }
 .nav__inner{display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%;}
 .logo{display:inline-flex;align-items:center;gap:12px;}
+/* il marchio AM: solo il segno, senza fondo. L'altezza comanda, la
+   larghezza segue le proporzioni del disegno. */
 .logo__mark{
-  width:40px;height:40px;border-radius:12px;flex:none;
-  display:grid;place-items:center;
-  background:var(--white);color:var(--ink-900);
-  font-family:var(--font-display);font-weight:700;font-size:1.05rem;letter-spacing:-.04em;
+  height:30px;width:auto;flex:none;display:block;
   transition:transform .4s var(--ease-out);
 }
 .logo:hover .logo__mark{transform:rotate(-8deg) scale(1.06);}

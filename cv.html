@@ -81,12 +81,6 @@ a{color:inherit;text-decoration:none;}
   font-size:38pt;line-height:.9;letter-spacing:-.01em;color:var(--white);
 }
 .name span{display:block;}
-.role{
-  margin-top:var(--sp-1);
-  font-size:8.2pt;font-weight:600;letter-spacing:.2em;text-transform:uppercase;
-  color:var(--white);
-}
-.rule{height:2.4px;margin:var(--sp-2) 0;border-radius:999px;background:var(--grad-brand);}
 
 /* ---------- griglia a due colonne ---------- */
 .grid{display:grid;grid-template-columns:62mm 1fr;gap:var(--sp-4);align-items:start;}
@@ -106,7 +100,8 @@ a{color:inherit;text-decoration:none;}
 /* ---------- ritratto: la bolla blu del sito ---------- */
 .portrait{
   position:relative;width:52mm;aspect-ratio:1;
-  margin:0 auto var(--sp-3);
+  /* la foto sta vicina al nome, non staccata */
+  margin:var(--sp-2) auto var(--sp-3);
 }
 .portrait__ring{
   position:absolute;inset:0;border-radius:50%;
@@ -212,9 +207,7 @@ a{color:inherit;text-decoration:none;}
 
       <header class="head">
         <h1 class="name"><span>Andrea</span><span>Mariotti</span></h1>
-        <p class="role">Studente in comunicazione</p>
       </header>
-      <div class="rule" aria-hidden="true"></div>
 
       <figure class="portrait">
         <span class="portrait__ring" aria-hidden="true"></span>
