@@ -454,12 +454,15 @@
         inner.appendChild(card);
       }
 
-      /* profondita': i piani lontani sono piu' sfocati e piu' spenti.
-         Su telefono e tablet niente sfocatura: in WebKit un elemento sfocato
-         dentro una scena in prospettiva viene disegnato su un livello a
-         parte, e la misura che ne esce non e' quella delle altre anteprime. */
+      /* Profondita': i piani lontani sono piu' spenti.
+         Qui NON si usa nessuna sfocatura, e non e' una dimenticanza: in
+         WebKit (Safari) un elemento con un filtro dentro una scena in
+         prospettiva finisce su un livello di disegno suo, e la misura con
+         cui viene composto non e' quella che gli dava la prospettiva. Il
+         risultato era che su Safari gli elementi lontani — cioe' quasi
+         tutti — uscivano piu' piccoli che su Chrome. La distanza si legge
+         lo stesso dalla misura, dal movimento e da quanto sono spenti. */
       const far = Math.min(1, Math.max(0, (-d.z * zK - 150) / 500));
-      if (!piatto && far > 0.05) inner.style.filter = "blur(" + (far * 2.2).toFixed(1) + "px)";
 
       item.style.opacity = "0";
       item.appendChild(inner);
@@ -473,7 +476,7 @@
         start: d.st, dur: 0.42,
         y0: 88, travel: 176,
         d0: 380 + items.length * 80,
-        maxOp: 1 - far * 0.14,
+        maxOp: 1 - far * 0.26,
         on: true
       });
     });
@@ -518,10 +521,10 @@
       if (Math.abs(target - cur) < 0.0002) cur = target;
       const p = cur;
 
-      /* FINALE: negli ultimi centimetri la scena si spegne tutta insieme,
-         cosi' il passaggio al "Chi sono" e' una dissolvenza e non un taglio.
-         Parte dopo lo sbriciolamento del nome, non insieme a lui. */
-      const fine = Math.min(1, Math.max(0, (p - 0.86) / 0.12));
+      /* FINALE, in due tempi.
+         Primo: la scena si spegne tutta insieme — aloni, anteprime, velo —
+         e resta il nome da solo sul nero. */
+      const fine = Math.min(1, Math.max(0, (p - 0.76) / 0.12));
 
       for (let n = 0; n < items.length; n++) {
         const it = items[n];
@@ -552,9 +555,10 @@
          spaccano e i cocci se ne vanno uno dopo l'altro. E' legato allo
          scorrimento: se torni su, la scritta si ricompone. */
       if (name) {
-        /* si rompe in fondo alla hero, quando le anteprime che salgono
-           hanno quasi finito di passare */
-        const rot = Math.min(1, Math.max(0, (p - 0.78) / 0.15));
+        /* Secondo tempo: solo adesso, a sfondo gia' nero e a un soffio dal
+           "Chi sono", il nome si sbriciola. Finisce prima che la hero si
+           stacchi, cosi' nessun coccio se ne va via con il palco. */
+        const rot = Math.min(1, Math.max(0, (p - 0.88) / 0.105));
         /* parte di slancio e poi rallenta, come pezzi lanciati */
         name.style.setProperty("--q", (1 - Math.pow(1 - rot, 2)).toFixed(4));
         if ((rot > 0.0005) !== rotta) {
