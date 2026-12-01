@@ -273,13 +273,13 @@ const SITI = [
     wide: false
   },
   {
-    titolo: "Nuovo progetto",
+    titolo: "12100 Cycling Studio",
     anno: "2026",
-    descrizione: "Sito in costruzione per un nuovo cliente. Design system su misura, animazioni leggere e massima attenzione alle performance mobile.",
-    tags: ["HTML/CSS", "JavaScript", "Design System"],
-    url: "coming-soon.it",
-    link: "#",
-    img: "",   // <- percorso immagine, es. "assets/img/web/progetto-in-corso.jpg"
+    descrizione: "Sito per il bike shop e officina di Cuneo. Online la pagina di attesa con contatti e identita' visiva; catalogo, officina e prenotazione dei tagliandi sono in costruzione.",
+    tags: ["HTML/CSS", "JavaScript", "Design System", "Responsive"],
+    url: "12100cyclingstudio.it",
+    link: "https://12100cyclingstudio.it/",
+    img: "assets/img/web/12100-cycling-studio.jpg",
     stato: "in corso",
     wide: false
   }
