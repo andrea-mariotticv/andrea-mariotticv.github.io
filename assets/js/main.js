@@ -148,7 +148,7 @@
             <span class="work__year">${esc(s.anno || "")}</span>
           </div>
           <p class="work__desc">${esc(s.descrizione)}</p>
-          <div class="work__tags">${(s.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+          ${(s.tags && s.tags.length) ? `<div class="work__tags">${s.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}
           <a class="work__link" href="${esc(s.link || "#")}" ${live ? 'target="_blank" rel="noopener"' : 'aria-disabled="true"'}>
             ${live ? "Visita il sito" : "Presto online"} ${ICON.arrow}
           </a>

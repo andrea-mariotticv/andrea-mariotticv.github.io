@@ -246,41 +246,20 @@ const CONTENUTI = [
    ---------------------------------------------------------
    stato  : "online" | "in corso" | "archiviato"
    wide   : true  → la card occupa tutta la larghezza (in evidenza)
+   tags   : lascia [] se non vuoi le etichette sotto la descrizione
    img    : screenshot del sito, es. "assets/img/web/nome.jpg"
    link   : URL del sito ("#" se non ancora pubblico)
 --------------------------------------------------------- */
 const SITI = [
   {
-    titolo: "Stadio del Nuoto",
-    anno: "2022",
-    descrizione: "Il mio primo sito professionale: presentazione dell'impianto, orari dei corsi e contatti. Struttura chiara e navigazione pensata per chi cerca un'informazione in pochi secondi.",
-    tags: ["Webflow", "UI Design", "Responsive", "SEO base"],
-    url: "stadiodelnuoto.it",
-    link: "#",
-    img: "",   // <- percorso immagine, es. "assets/img/web/stadio-del-nuoto.jpg"
-    stato: "online",
-    wide: true
-  },
-  {
-    titolo: "Alla scoperta del Giappone",
-    anno: "2023",
-    descrizione: "Sito editoriale realizzato per Roll Cloud durante il PCTO 2022/2023. Racconto visivo con sezioni tematiche, gallery e identità grafica dedicata.",
-    tags: ["Webflow", "Art Direction", "Storytelling"],
-    url: "rollcloud.it/giappone",
-    link: "#",
-    img: "",   // <- percorso immagine, es. "assets/img/web/giappone.jpg"
-    stato: "archiviato",
-    wide: false
-  },
-  {
     titolo: "12100 Cycling Studio",
     anno: "2026",
-    descrizione: "Sito per il bike shop e officina di Cuneo. Online la pagina di attesa con contatti e identita' visiva; catalogo, officina e prenotazione dei tagliandi sono in costruzione.",
-    tags: ["HTML/CSS", "JavaScript", "Design System", "Responsive"],
+    descrizione: "Sito per il bike shop e officina di Cuneo. Online la pagina di attesa con contatti e identità visiva; catalogo, officina e prenotazione dei tagliandi sono in costruzione.",
+    tags: [],
     url: "12100cyclingstudio.it",
     link: "https://12100cyclingstudio.it/",
     img: "assets/img/web/12100-cycling-studio.jpg",
     stato: "in corso",
-    wide: false
+    wide: true
   }
 ];
