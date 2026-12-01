@@ -185,9 +185,9 @@ Poi apri <http://localhost:4321>.
 
 ## Il sito online
 
-**https://andreamario04040-ship-it.github.io/portfolio/**
+**https://andrea-mariotticv.github.io/**
 
-Repository: https://github.com/andreamario04040-ship-it/portfolio
+Repository: https://github.com/andrea-mariotticv/andrea-mariotticv.github.io
 
 La pubblicazione avviene da sola a ogni push, tramite il workflow
 `.github/workflows/pages.yml`. Per aggiornare il sito dopo una modifica:
@@ -198,14 +198,14 @@ cd ~/Desktop/PORTFOLIO && git add -A && git commit -m "aggiorno i contenuti" && 
 
 In un paio di minuti le modifiche sono online.
 
-### Quando comprerai il dominio
+### Quando prenderai un dominio tuo
 
 1. Dal pannello del dominio punta un record `CNAME` (o i record A di GitHub Pages)
-   verso `andreamario04040-ship-it.github.io`
+   verso `andrea-mariotticv.github.io`
 2. Su GitHub: Settings -> Pages -> Custom domain, scrivi il dominio e salva
 3. In `index.html` aggiorna `canonical` e `og:url` con il nuovo indirizzo
 
-## Altri modi per pubblicarlo## Altri modi per pubblicarlo## Altri modi per pubblicarlo## Altri modi per pubblicarlo
+## Altri modi per pubblicarlo
 
 Essendo un sito statico puoi caricarlo ovunque. Il modo più rapido: trascina la cartella
 su [app.netlify.com/drop](https://app.netlify.com/drop) — online in pochi secondi, gratis,
