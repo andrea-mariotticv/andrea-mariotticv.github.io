@@ -386,9 +386,23 @@
   function buildField(field, small) {
     const cards = heroCards();
     const scale = small ? 0.95 : 1;
-    /* su uno schermo stretto la profondita' rimpicciolisce troppo gli elementi
-       lontani (quelli della parte finale): avvicino tutti i piani */
-    const zK = small ? 0.55 : 1;
+    /* La profondita' rimpicciolisce gli elementi lontani, cioe' quelli che
+       passano verso la fine della hero. Su uno schermo piccolo diventano
+       troppo piccoli, quindi schiaccio i piani: la scena resta
+       tridimensionale ma nessuna anteprima finisce lontanissima.
+
+       Non basta guardare la larghezza: un telefono girato in orizzontale e
+       un tablet sono larghi piu' di 680px e si prendevano la scena pensata
+       per il computer, con i piani profondi e le anteprime minuscole. Qui
+       conta anche l'altezza e il fatto che si tocchi con il dito.
+
+       Con 0.30 nessun elemento supera i 150 di profondita', quindi non
+       scatta nemmeno la sfocatura qui sotto: ed e' proprio la sfocatura,
+       dentro una scena in prospettiva, che Safari disegna a modo suo. */
+    const piatto = small
+      || window.matchMedia("(max-height:620px)").matches
+      || window.matchMedia("(pointer:coarse) and (max-width:1100px)").matches;
+    const zK = piatto ? 0.30 : 1;
     const items = [];
 
     HERO_LAYOUT.forEach((d, n) => {
@@ -440,9 +454,12 @@
         inner.appendChild(card);
       }
 
-      /* profondita': i piani lontani sono piu' sfocati e piu' spenti */
+      /* profondita': i piani lontani sono piu' sfocati e piu' spenti.
+         Su telefono e tablet niente sfocatura: in WebKit un elemento sfocato
+         dentro una scena in prospettiva viene disegnato su un livello a
+         parte, e la misura che ne esce non e' quella delle altre anteprime. */
       const far = Math.min(1, Math.max(0, (-d.z * zK - 150) / 500));
-      if (far > 0.05) inner.style.filter = "blur(" + (far * 2.2).toFixed(1) + "px)";
+      if (!piatto && far > 0.05) inner.style.filter = "blur(" + (far * 2.2).toFixed(1) + "px)";
 
       item.style.opacity = "0";
       item.appendChild(inner);
