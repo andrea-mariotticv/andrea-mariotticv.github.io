@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy e cookie — Andrea Mariotti</title>
+<meta name="description" content="Questo sito non usa cookie, non fa statistiche e non raccoglie dati di chi lo visita. Ecco cosa succede davvero quando apri una pagina.">
+<meta name="robots" content="index,follow">
+<link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
+<link rel="canonical" href="https://andrea-mariotticv.github.io/privacy.html">
+
+<!-- I font stanno dentro al sito: nessuna chiamata a Google, nessun dato
+     di chi ti visita esce da qui. Vedi assets/css/font.css -->
+<link rel="stylesheet" href="assets/css/font.css">
+<link rel="stylesheet" href="assets/css/style.css">
+<style>
+  /* la pagina e' solo testo: niente scena 3D, niente griglie */
+  .legale{max-width:74ch;}
+  .legale h2{
+    font-family:var(--font-display);font-weight:700;text-transform:uppercase;
+    font-size:clamp(1.15rem,2.4vw,1.6rem);line-height:1.1;color:var(--white);
+    margin:var(--sp-4) 0 var(--sp-1);
+  }
+  .legale h2:first-of-type{margin-top:var(--sp-3);}
+  .legale p{color:var(--mute);margin-bottom:var(--sp-1);}
+  .legale ul{display:grid;gap:10px;margin:var(--sp-1) 0 var(--sp-2);}
+  .legale li{position:relative;padding-left:22px;color:var(--mute);}
+  .legale li::before{
+    content:"";position:absolute;left:0;top:10px;
+    width:7px;height:7px;border-radius:50%;background:var(--green);
+  }
+  .legale a{color:var(--white);text-decoration:underline;text-underline-offset:3px;}
+  .legale strong{color:var(--text);}
+  .occhiello{
+    display:inline-flex;align-items:center;gap:9px;margin-bottom:var(--sp-2);
+    font-size:var(--fs-xs);letter-spacing:.18em;text-transform:uppercase;color:var(--mute-2);
+  }
+  .aggiornato{
+    margin-top:var(--sp-4);padding-top:var(--sp-2);border-top:1px solid var(--line);
+    font-size:var(--fs-sm);color:var(--mute-2);
+  }
+</style>
+</head>
+<body>
+
+<header class="nav is-stuck" id="nav">
+  <div class="wrap nav__inner">
+    <a class="logo" href="index.html" aria-label="Andrea Mariotti — home">
+      <img class="logo__mark" src="assets/img/logo.svg" alt="" width="41" height="30">
+    </a>
+    <nav class="nav__links" aria-label="Navigazione">
+      <a class="nav__link" href="index.html">Torna al sito</a>
+    </nav>
+  </div>
+</header>
+
+<main class="section" style="padding-top:calc(var(--nav-h) + 48px)">
+  <div class="wrap legale">
+
+    <span class="occhiello"><i class="dot"></i> Informativa</span>
+    <h1 class="section-title">Privacy<br>e <span class="text-grad">cookie</span></h1>
+
+    <h2>In due righe</h2>
+    <p>
+      Questo sito è il mio curriculum online: serve a far vedere chi sono e che lavoro faccio.
+      <strong>Non usa cookie, non fa statistiche e non raccoglie nessun dato</strong> di chi lo
+      visita. Non c'è nessun banner da accettare perché non c'è niente da accettare.
+    </p>
+
+    <h2>Cookie</h2>
+    <p>
+      Nessuno, di nessun tipo. Il sito non ne scrive, né tecnici né di terze parti, e non usa
+      nemmeno le altre memorie del browser (<em>localStorage</em>, <em>sessionStorage</em>).
+      Puoi controllarlo da solo: apri gli strumenti per sviluppatori del browser,
+      scheda <em>Application</em> o <em>Archiviazione</em>, e vedrai la lista vuota.
+    </p>
+
+    <h2>Statistiche e tracciamento</h2>
+    <p>
+      Non c'è Google Analytics né nessun altro servizio di statistiche. Non so quante
+      persone passano di qui, da dove arrivano o cosa guardano, e va benissimo così.
+      Non ci sono pixel di tracciamento, né di Meta né di altri.
+    </p>
+
+    <h2>Cosa carica il tuo browser quando apri una pagina</h2>
+    <p>
+      Solo file che stanno su questo stesso indirizzo. In particolare:
+    </p>
+    <ul>
+      <li><strong>I caratteri tipografici</strong> (Oswald e Inter) sono copiati dentro al
+        sito, non chiamati da Google Fonts: il tuo indirizzo IP non arriva ai server di
+        Google.</li>
+      <li><strong>Le immagini</strong> delle copertine e dei progetti sono file caricati qui,
+        non incorporati da Instagram o TikTok: aprendo la pagina non parte nessuna richiesta
+        verso i social.</li>
+      <li><strong>Nessun video incorporato</strong>, nessuna mappa, nessun widget esterno.</li>
+    </ul>
+
+    <h2>Link che portano fuori da qui</h2>
+    <p>
+      Alcuni collegamenti ti portano su altri siti: i contenuti social su
+      <strong>Instagram</strong>, il profilo su <strong>LinkedIn</strong> e il sito del
+      cliente nella sezione dei lavori. Quei collegamenti partono <strong>solo se ci
+      clicchi</strong>. Da quel momento sei su un sito che non è mio e valgono le loro
+      informative, non questa.
+    </p>
+
+    <h2>Se mi scrivi</h2>
+    <p>
+      Non c'è nessun modulo da compilare: l'unico modo per contattarmi è la mail. Se mi
+      scrivi, i dati che ricevo sono quelli che mi mandi tu (indirizzo, nome, testo del
+      messaggio) e li uso soltanto per risponderti. Non finiscono in nessuna lista e non
+      li do a nessuno.
+    </p>
+
+    <h2>Dove è ospitato il sito</h2>
+    <p>
+      Le pagine sono pubblicate con <strong>GitHub Pages</strong>. Come ogni server al
+      mondo, quello che consegna le pagine gestisce la richiesta tecnica necessaria a
+      mandartele: è il funzionamento normale di internet, non è una scelta mia e io non ho
+      accesso a nessun registro né a nessuna statistica.
+      Trovi i dettagli nell'informativa di GitHub, alla voce
+      <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub General Privacy Statement</a>.
+    </p>
+
+    <h2>Se qualcosa cambia</h2>
+    <p>
+      Se un domani aggiungo qualcosa che raccoglie dati — un modulo di contatto, le
+      statistiche, un video incorporato — aggiorno questa pagina prima di metterlo online.
+    </p>
+
+    <h2>Per qualsiasi domanda</h2>
+    <p>
+      Scrivimi a <a href="mailto:andrea.mariotticn@icloud.com">andrea.mariotticn@icloud.com</a>.
+    </p>
+
+    <p class="aggiornato">Ultimo aggiornamento: 1 dicembre 2026.</p>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__inner">
+    <p>© <span id="year">2026</span> Andrea Mariotti — Tutti i diritti riservati</p>
+    <p>Progettato e sviluppato da me.</p>
+    <a class="to-top" href="index.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
+      Torna al sito
+    </a>
+  </div>
+</footer>
+
+<script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+</body>
+</html>

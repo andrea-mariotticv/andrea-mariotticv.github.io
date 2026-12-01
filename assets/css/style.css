@@ -749,6 +749,9 @@ body.menu-open .menu__link{animation:menuIn .55s var(--ease-out) forwards;}
 .footer{border-top:1px solid var(--line);background:var(--ink-900);padding:34px 0;}
 .footer__inner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;font-size:var(--fs-sm);color:var(--mute-2);}
 .footer a:hover{color:var(--white);}
+/* la riga che dice a cosa serve il sito: sta in mezzo e puo' andare a capo */
+.footer__nota{flex:1 1 320px;min-width:0;max-width:62ch;line-height:1.55;}
+.footer__nota a{text-decoration:underline;text-underline-offset:3px;}
 .to-top{
   display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:var(--radius-pill);
   border:1px solid var(--line);transition:border-color .3s,color .3s;
