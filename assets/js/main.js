@@ -335,9 +335,9 @@
     { k: "card", i: 5, x:  42, z: -260, zt: 230, st:  0.18, m: 1 },
     { k: "word", w: 3, x: -25, z: -400, zt: 250, st:  0.24, m: 1 },
     { k: "card", i: 6, x:  27, z: -350, zt: 240, st:  0.30, m: 0 },
-    { k: "card", i: 7, x: -41, z: -240, zt: 220, st:  0.36, m: 0 },
+    { k: "card", i: 7, x: -41, z: -240, zt: 220, st:  0.36, m: 1 },
     { k: "word", w: 4, x:  42, z: -180, zt: 190, st:  0.42, m: 1 },
-    { k: "card", i: 8, x: -25, z: -320, zt: 240, st:  0.48, m: 1 },
+    { k: "card", i: 8, x: -25, z: -320, zt: 240, st:  0.54, m: 1 },
     { k: "card", i: 9, x:  27, z: -430, zt: 260, st:  0.54, m: 0 },
     { k: "word", w: 5, x: -41, z: -140, zt: 170, st:  0.60, m: 0 }
   ];
@@ -349,23 +349,12 @@
     if (typeof CONTENUTI !== "undefined") {
       /* prima i contenuti che hanno davvero una copertina */
       const conImg = CONTENUTI.filter(c => c.img);
-      /* la hero deve raccontare tutti i progetti, non solo l'ultimo cliente:
-         prendo i contenuti a giro fra i clienti, nell'ordine della lista */
-      const aGiro = list => {
-        const gruppi = [], dove = {};
-        list.forEach(c => {
-          const k = c.cliente || "-";
-          if (!(k in dove)) { dove[k] = gruppi.length; gruppi.push([]); }
-          gruppi[dove[k]].push(c);
-        });
-        const out = [];
-        for (let r = 0; out.length < list.length; r++) {
-          gruppi.forEach(g => { if (g[r]) out.push(g[r]); });
-        }
-        return out;
-      };
-      const reel = aGiro(conImg.filter(c => (c.formato || c.categoria) !== "post"));
-      const post = aGiro(conImg.filter(c => (c.formato || c.categoria) === "post"));
+      /* L'ordine e' quello di data.js, cioe' la tua priorita': i primi della
+         lista sono i primi che entrano in scena. Prima qui c'era un giro fra
+         i clienti per non mostrarne uno solo, ma scavalcava la priorita':
+         adesso il mescolamento lo fai tu scegliendo l'ordine della lista. */
+      const reel = conImg.filter(c => (c.formato || c.categoria) !== "post");
+      const post = conImg.filter(c => (c.formato || c.categoria) === "post");
       /* alterna reel e post cosi' la hero mostra un po' di tutto */
       [reel[0], post[0], reel[1], reel[2], post[1], reel[3],
        post[2], reel[4], reel[5], post[3], reel[6], post[4]].forEach(c => {

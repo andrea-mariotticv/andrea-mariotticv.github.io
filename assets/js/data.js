@@ -53,39 +53,6 @@ const CONTENUTI = [
     likes: "244"
   },
   {
-    titolo: "Recitazione — «Quanto ci credevamo?»",
-    cliente: "Ass. CineLAB",
-    categoria: "reel",
-    formato: "reel",
-    piattaforma: "instagram",
-    img: "assets/img/reel/recitazione.webp",
-    link: "https://www.instagram.com/reel/DUV669hiAGA/",
-    views: "",
-    likes: "251"
-  },
-  {
-    titolo: "Come ho vinto contro Carlo Pedersoli Jr",
-    cliente: "Francesco Fina",
-    categoria: "reel",
-    formato: "reel",
-    piattaforma: "instagram",
-    img: "assets/img/reel/fina-pedersoli.webp",
-    link: "https://www.instagram.com/reel/DLw_sr8NCYL/",
-    views: "",
-    likes: ""
-  },
-  {
-    titolo: "Iscrizioni aperte alla stagione 2026/2027",
-    cliente: "FTC Italy",
-    categoria: "reel",
-    formato: "reel",
-    piattaforma: "instagram",
-    img: "assets/img/reel/ftc-iscrizioni.webp",
-    link: "https://www.instagram.com/reel/DZumIwhiVgH/",
-    views: "",
-    likes: ""
-  },
-  {
     titolo: "Scrittura — «Quante volte hai provato a scrivere»",
     cliente: "Ass. CineLAB",
     categoria: "reel",
@@ -95,17 +62,6 @@ const CONTENUTI = [
     link: "https://www.instagram.com/reel/DWJ4kZgiFif/",
     views: "",
     likes: "210"
-  },
-  {
-    titolo: "Le voci delle squadre al reveal",
-    cliente: "FTC Italy",
-    categoria: "reel",
-    formato: "reel",
-    piattaforma: "instagram",
-    img: "assets/img/reel/ftc-voci-squadre.webp",
-    link: "https://www.instagram.com/reel/DdoHel6iSPL/",
-    views: "",
-    likes: ""
   },
   {
     titolo: "«Il vero nemico è quello allo specchio»",
@@ -119,17 +75,6 @@ const CONTENUTI = [
     likes: "167"
   },
   {
-    titolo: "Imagine if FTC Euros were real",
-    cliente: "FTC Italy",
-    categoria: "post",
-    formato: "post",
-    piattaforma: "instagram",
-    img: "assets/img/reel/post-ftc-euros.webp",
-    link: "https://www.instagram.com/p/DbauLwiglLl/",
-    views: "",
-    likes: ""
-  },
-  {
     titolo: "Cortometraggio — cosa significa oggi",
     cliente: "Ass. CineLAB",
     categoria: "reel",
@@ -141,6 +86,61 @@ const CONTENUTI = [
     likes: "169"
   },
   {
+    titolo: "Sparring highlights",
+    cliente: "Francesco Fina",
+    categoria: "reel",
+    formato: "reel",
+    piattaforma: "instagram",
+    img: "assets/img/reel/fina-sparring.webp",
+    link: "https://www.instagram.com/reel/DMVRK5bN7nL/",
+    views: "",
+    likes: ""
+  },
+  {
+    titolo: "Recitazione — «Quanto ci credevamo?»",
+    cliente: "Ass. CineLAB",
+    categoria: "reel",
+    formato: "reel",
+    piattaforma: "instagram",
+    img: "assets/img/reel/recitazione.webp",
+    link: "https://www.instagram.com/reel/DUV669hiAGA/",
+    views: "",
+    likes: "251"
+  },
+  {
+    titolo: "Iscrizioni aperte alla stagione 2026/2027",
+    cliente: "FTC Italy",
+    categoria: "reel",
+    formato: "reel",
+    piattaforma: "instagram",
+    img: "assets/img/reel/ftc-iscrizioni.webp",
+    link: "https://www.instagram.com/reel/DZumIwhiVgH/",
+    views: "",
+    likes: ""
+  },
+  {
+    titolo: "Imagine if FTC Euros were real",
+    cliente: "FTC Italy",
+    categoria: "post",
+    formato: "post",
+    piattaforma: "instagram",
+    img: "assets/img/reel/post-ftc-euros.webp",
+    link: "https://www.instagram.com/p/DbauLwiglLl/",
+    views: "",
+    likes: ""
+  },
+  {
+    titolo: "Le voci delle squadre al reveal",
+    cliente: "FTC Italy",
+    categoria: "reel",
+    formato: "reel",
+    piattaforma: "instagram",
+    img: "assets/img/reel/ftc-voci-squadre.webp",
+    link: "https://www.instagram.com/reel/DdoHel6iSPL/",
+    views: "",
+    likes: ""
+  },
+  {
     titolo: "«Cosa ti viene in mente pensando a FTC?»",
     cliente: "FTC Italy",
     categoria: "reel",
@@ -148,6 +148,28 @@ const CONTENUTI = [
     piattaforma: "instagram",
     img: "assets/img/reel/ftc-cosa-pensi.webp",
     link: "https://www.instagram.com/reel/DdZBsq5BeFI/",
+    views: "",
+    likes: ""
+  },
+  {
+    titolo: "Come ho vinto contro Carlo Pedersoli Jr",
+    cliente: "Francesco Fina",
+    categoria: "reel",
+    formato: "reel",
+    piattaforma: "instagram",
+    img: "assets/img/reel/fina-pedersoli.webp",
+    link: "https://www.instagram.com/reel/DLw_sr8NCYL/",
+    views: "",
+    likes: ""
+  },
+  {
+    titolo: "Nemmeno Spider-Man resiste a FTC 2027",
+    cliente: "FTC Italy",
+    categoria: "post",
+    formato: "post",
+    piattaforma: "instagram",
+    img: "assets/img/reel/post-ftc-spiderman.webp",
+    link: "https://www.instagram.com/p/DbsftPlAjjx/",
     views: "",
     likes: ""
   },
@@ -163,17 +185,6 @@ const CONTENUTI = [
     likes: "132"
   },
   {
-    titolo: "Nemmeno Spider-Man resiste a FTC 2027",
-    cliente: "FTC Italy",
-    categoria: "post",
-    formato: "post",
-    piattaforma: "instagram",
-    img: "assets/img/reel/post-ftc-spiderman.webp",
-    link: "https://www.instagram.com/p/DbsftPlAjjx/",
-    views: "",
-    likes: ""
-  },
-  {
     titolo: "I robot in gara",
     cliente: "FTC Italy",
     categoria: "reel",
@@ -183,28 +194,6 @@ const CONTENUTI = [
     link: "https://www.instagram.com/reel/DXt2tIOh5rN/",
     views: "",
     likes: "102"
-  },
-  {
-    titolo: "Sparring highlights",
-    cliente: "Francesco Fina",
-    categoria: "reel",
-    formato: "reel",
-    piattaforma: "instagram",
-    img: "assets/img/reel/fina-sparring.webp",
-    link: "https://www.instagram.com/reel/DMVRK5bN7nL/",
-    views: "",
-    likes: ""
-  },
-  {
-    titolo: "Passione, innovazione, amicizia",
-    cliente: "FTC Italy",
-    categoria: "post",
-    formato: "post",
-    piattaforma: "instagram",
-    img: "assets/img/reel/post-ftc-valori.webp",
-    link: "https://www.instagram.com/p/DaA3d6Lgr-y/",
-    views: "",
-    likes: ""
   },
   {
     titolo: "Winner of the FTC Judge's Choice Award",
@@ -238,8 +227,20 @@ const CONTENUTI = [
     link: "https://www.instagram.com/p/DaVd3-DC0eQ/",
     views: "",
     likes: ""
+  },
+  {
+    titolo: "Passione, innovazione, amicizia",
+    cliente: "FTC Italy",
+    categoria: "post",
+    formato: "post",
+    piattaforma: "instagram",
+    img: "assets/img/reel/post-ftc-valori.webp",
+    link: "https://www.instagram.com/p/DaA3d6Lgr-y/",
+    views: "",
+    likes: ""
   }
 ];
+
 
 /* ---------------------------------------------------------
    2) SITI WEB
