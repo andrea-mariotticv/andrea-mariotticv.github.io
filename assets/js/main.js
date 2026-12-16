@@ -611,6 +611,100 @@
     }
   }
 
+  /* ---------- 2f. IL PASSAGGIO DALL'HERO AL "CHI SONO" ---------- */
+  /* Scrive tre avanzamenti da 0 a 1, che il foglio di stile usa per far
+     emergere il "Chi sono" dal buio della fine dell'hero (sezione 9b):
+     --ct la luce, --pt il ritratto, --bt la colonna del testo.
+     Le posizioni le misuro con la catena degli offsetTop, che le
+     trasformazioni non le vede: il ritratto si muove proprio per via di
+     questi numeri, e misurarlo col suo riquadro a schermo vorrebbe dire
+     inseguire la propria coda. */
+  function initPassaggio() {
+    const hero = $("#heroScroll");
+    const sec = $("#chi-sono");
+    const ritratto = sec && $(".portrait", sec);
+    const bio = sec && $(".bio", sec);
+    if (!hero || !sec || !ritratto || !bio || REDUCED) return;
+    document.documentElement.classList.add("fusione-ok");
+
+    /* il nome dell'hero: il suo --q dice quanto e' gia' sbriciolato */
+    const scritta = $("#heroName");
+    const telefono = window.matchMedia("(max-width:680px)");
+
+    const cima = el => {
+      let y = 0;
+      for (let n = el; n; n = n.offsetParent) y += n.offsetTop;
+      return y;
+    };
+    /* 0 finche' il bordo di sopra sta sotto "da", 1 quando arriva ad "a" */
+    const tratto = (y, da, a) => Math.min(1, Math.max(0, (da - y) / (da - a)));
+    const liscio = t => t * t * (3 - 2 * t);
+    /* riscrivo solo cio' che cambia: lontano dalla sezione i valori
+       restano fermi a 0 o a 1 e lo stile non va ricalcolato */
+    const prima = {};
+    const scrivi = (el, nome, v, unita) => {
+      const t = unita ? v.toFixed(1) + unita : v.toFixed(4);
+      if (prima[nome] === t) return;
+      prima[nome] = t;
+      el.style.setProperty(nome, t);
+    };
+    const togli = (el, nome) => {
+      if (!(nome in prima)) return;
+      delete prima[nome];
+      el.style.removeProperty(nome);
+    };
+
+    let raf = 0;
+    const draw = () => {
+      raf = 0;
+      const vh = window.innerHeight, sy = window.scrollY;
+      /* prima tutte le letture, poi tutte le scritture */
+      const ys = cima(sec) - sy, yr = cima(ritratto) - sy, yb = cima(bio) - sy;
+
+      if (!telefono.matches || !scritta) {
+        togli(sec, "--sotto");
+        scrivi(sec, "--ct", tratto(ys, vh, vh * .2));
+        scrivi(ritratto, "--pt", tratto(yr, vh * 1.25, vh * .45));
+        scrivi(bio, "--bt", tratto(yb, vh * 1.15, vh * .35));
+        return;
+      }
+
+      /* SUL TELEFONO LA SEZIONE ARRIVA TUTTA INSIEME, SOPRA IL NOME.
+         Il CSS la fa entrare quasi per intero nell'hero; qui la tengo
+         appena sotto lo schermo finche' il nome e' intero, e la lascio
+         salire man mano che si sbriciola. Il ritmo lo da' il nome stesso
+         (--q, scritto dall'hero), non lo scorrimento: cosi' la bolla
+         arriva sopra i cocci mentre volano, anche quando l'hero
+         ammorbidisce e resta un attimo indietro. A meta' sbriciolamento
+         la sezione e' al suo posto e da li' scorre con la pagina. */
+      const q = parseFloat(scritta.style.getPropertyValue("--q")) || 0;
+      /* Un colpo di pollice deciso, o un salto dal menu, possono portare
+         la pagina oltre l'hero prima che il nome abbia finito: la sezione
+         non lo aspetta. Un terzo di schermo dopo la fine dell'hero e'
+         comunque al suo posto, e non finisce mai sopra quella dopo. */
+      const fineHero = cima(hero) + hero.offsetHeight - vh;
+      const oltre = Math.min(1, Math.max(0, (sy - fineHero) / (vh * .3)));
+      const k = Math.max(liscio(Math.min(1, q / .8)), oltre);
+      const sotto = (1 - k) * Math.max(0, vh - ys);
+
+      scrivi(sec, "--sotto", sotto, "px");
+      scrivi(sec, "--ct", tratto(ys + sotto, vh, vh * .2));
+      scrivi(ritratto, "--pt", k);
+    };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
+    window.addEventListener("scroll", kick, { passive: true });
+    window.addEventListener("resize", kick, { passive: true });
+    /* La sezione deve andare insieme ai cocci, e i cocci non seguono lo
+       scorrimento di netto: l'hero ammorbidisce il suo avanzamento e il
+       nome continua a sbriciolarsi per un attimo anche a pagina ferma.
+       Allora ascolto il nome stesso: ogni volta che l'hero ne riscrive
+       lo stato, ricalcolo la sezione. */
+    if (scritta && "MutationObserver" in window) {
+      new MutationObserver(kick).observe(scritta, { attributes: true, attributeFilter: ["style"] });
+    }
+    draw();
+  }
+
   /* ---------- 2e. BOTTONI MAGNETICI ---------- */
   function initMagnet() {
     if (REDUCED || !CAN_HOVER) return;
@@ -818,6 +912,7 @@
     initHeroName();
     initHeroScroll();
     initPortrait();
+    initPassaggio();
     initMagnet();
     initReveal();
     initTextAnim();

@@ -553,6 +553,97 @@ body.menu-open .menu__link{animation:menuIn .55s var(--ease-out) forwards;}
 .bio p+p{margin-top:18px;}
 .bio strong{color:var(--white);font-weight:700;}
 .bio .hi{display:inline-block;animation:wave 2.6s ease-in-out infinite;transform-origin:70% 70%;}
+
+/* ---------- 9b. IL PASSAGGIO DALL'HERO AL "CHI SONO" ----------
+   Prima il nome si sbriciolava sul nero, poi scorreva via una schermata
+   intera di buio vuoto, e solo dopo arrivava il "Chi sono": due pagine
+   messe in fila. Adesso si passano il testimone.
+
+   - Il "Chi sono" sale dentro il tratto finale dell'hero (--fusione):
+     il nero resta, ma e' il buio da cui la sezione emerge, non un vuoto
+     da attraversare.
+   - Mentre la scena dell'hero si spegne, da sotto sale una luce blu: e'
+     la sezione nuova che filtra nel buio di quella vecchia.
+   - Il ritratto arriva dalla profondita', come le cose dell'hero, con
+     le due bolle su piani diversi; il testo lo segue con un filo di
+     ritardo.
+   Tutto legato allo scorrimento: se torni su, si disfa.
+
+   --ct, --pt e --bt li scrive main.js (initPassaggio). La classe
+   fusione-ok la mette solo se l'hero anima davvero: senza JS, o con il
+   movimento ridotto, la pagina resta esattamente com'era. */
+html.fusione-ok #chi-sono{
+  --fusione:30svh;
+  margin-top:calc(var(--fusione) * -1);
+  z-index:2;
+}
+html.fusione-ok #chi-sono::before{
+  content:"";position:absolute;z-index:-1;pointer-events:none;
+  /* a meta' strada fra il ritratto e il centro dello schermo, dove il
+     nome si e' appena sbriciolato: la luce nuova nasce li' */
+  left:38%;top:calc(var(--fusione) * .35);
+  width:min(1350px,135vw);aspect-ratio:3/2;
+  transform:translate(-50%,-22%);
+  background:radial-gradient(closest-side,
+    rgba(43,107,255,.32) 0%,
+    rgba(34,211,238,.13) 50%,
+    rgba(34,211,238,0) 100%);
+  opacity:var(--ct,1);
+}
+html.fusione-ok #chi-sono .portrait.reveal{
+  /* il ritratto si accende un po' dopo che la sua luce e' arrivata */
+  --po:clamp(0, calc((var(--pt,1) - .22) / .5), 1);
+  opacity:var(--po);
+  /* --spinta: quanto arriva da sotto rispetto al testo. Sul telefono e'
+     zero, perche' li' bolla e testo viaggiano attaccati (vedi sotto). */
+  transform:perspective(1200px)
+    translate3d(0, calc((1 - var(--pt,1)) * var(--spinta,110px)), 0)
+    rotateX(calc((1 - var(--pt,1)) * 12deg))
+    scale(calc(.74 + var(--pt,1) * .26));
+  filter:none;transition:none;
+  will-change:transform,opacity;
+}
+/* le due bolle arrivano a velocita' diverse: tre piani, come nell'hero.
+   Su "translate", non su "transform": quello lo usa gia' il loro
+   galleggiamento, e i due movimenti cosi' si sommano invece di pestarsi */
+html.fusione-ok #chi-sono .portrait .b1{translate:0 calc((1 - var(--pt,1)) * 150px);}
+html.fusione-ok #chi-sono .portrait .b2{translate:0 calc((1 - var(--pt,1)) * -60px);}
+/* La colonna del testo sale piu' piano della pagina, e parte piu' in
+   basso: sul PC e' piu' alta del ritratto e cominciava prima di lui, con
+   un "Ciao" da solo in fondo allo schermo nero. Cosi' e' il ritratto,
+   con la sua luce, ad aprire il passaggio, e il testo lo segue. */
+html.fusione-ok #chi-sono .bio{
+  transform:translate3d(0, calc((1 - var(--bt,1)) * 130px), 0);
+}
+/* a una colonna il ritratto sta in mezzo, e la luce con lui */
+@media (max-width:900px){
+  html.fusione-ok #chi-sono::before{left:50%;}
+}
+/* SUL TELEFONO IL "CHI SONO" ARRIVA TUTTO INSIEME, SOPRA IL NOME.
+   La sezione entra quasi per intero nell'hero (--fusione), ma finche'
+   il nome e' intero main.js la tiene appena sotto lo schermo (--sotto).
+   Quando il nome comincia a sbriciolarsi la lascia andare: sale d'un
+   pezzo, bolla davanti e testo subito sotto, e a meta' sbriciolamento
+   e' gia' al suo posto, con la bolla sopra i cocci. Da li' scorre con
+   la pagina come tutto il resto: niente attese, niente pezzi che
+   arrivano dopo. */
+@media (max-width:680px){
+  html.fusione-ok #chi-sono{
+    --fusione:88svh;
+    translate:0 var(--sotto,0px);
+  }
+  /* la luce dietro la bolla, col centro sul suo centro */
+  html.fusione-ok #chi-sono::before{top:calc(52px + 24.8vw);}
+  /* bolla e testo viaggiano attaccati: niente spinte proprie */
+  html.fusione-ok #chi-sono .portrait.reveal{--spinta:0px;}
+  html.fusione-ok #chi-sono .bio{transform:none;}
+  /* e il testo arriva gia' scritto, insieme alla bolla, invece di
+     comparire parola per parola quando la sezione e' gia' li' */
+  html.fusione-ok #chi-sono .bio [data-anim] .word,
+  html.fusione-ok #chi-sono .bio [data-anim] .word__in{
+    opacity:1;transform:none;filter:none;animation:none;
+  }
+}
 @keyframes wave{0%,60%,100%{transform:rotate(0);}15%{transform:rotate(16deg);}30%{transform:rotate(-10deg);}45%{transform:rotate(12deg);}}
 
 .stats{
@@ -830,19 +921,14 @@ body.menu-open .menu__link{animation:menuIn .55s var(--ease-out) forwards;}
   .work--wide{grid-column:span 1;}
 }
 @media (max-width:680px){
-  /* i contenuti diventano un carosello: si sfogliano col pollice */
-  .reels{
-    display:flex;grid-template-columns:none;
-    gap:var(--sp-2);overflow-x:auto;overscroll-behavior-x:contain;
-    scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;
-    scroll-padding-inline:var(--gutter);
-    /* ogni card tiene il suo 9/16 invece di stirarsi in altezza */
-    align-items:center;
-    padding-inline:var(--gutter);padding-bottom:6px;
-    margin-inline:calc(var(--gutter) * -1);
-    scrollbar-width:none;
-  }
-  .reels::-webkit-scrollbar{display:none;}
+  /* I CONTENUTI, SU TELEFONO, COME SU PC. Prima qui diventavano un
+     carosello da sfogliare col pollice, una card alla volta. Adesso
+     restano la stessa griglia a incastro del computer, con le tre
+     colonne che ha gia' sul tablet (regola dei 1080), solo piu' fitta:
+     si vedono tutti insieme, distribuiti. Il filtro e l'incastro
+     (initIncastro in main.js) funzionano uguali, perche' la griglia
+     e' la stessa. */
+  .reels{column-gap:8px;}
   /* "Content Creation" a tutta riga uscirebbe dallo schermo: su mobile le
      parole lunghe vanno a capo invece di rimpicciolirsi. width:max-content
      serve perche' il contenitore e' largo 0: senza, andrebbero a capo tutte. */
@@ -850,21 +936,33 @@ body.menu-open .menu__link{animation:menuIn .55s var(--ease-out) forwards;}
     white-space:normal;width:max-content;max-width:64vw;
     line-height:.94;text-align:center;
   }
-  .reels > .reel{
-    flex:0 0 72%;max-width:none;margin:0;
-    scroll-snap-align:start;scroll-snap-stop:always;
-  }
-  /* dentro al carosello le card restano fuori dal viewport finche' non scorri:
-     senza questo partirebbero invisibili e rimpicciolite */
-  .reels > .reel.reveal{opacity:1;transform:none;filter:none;}
-  .reels::after{content:"";flex:0 0 2px;}
-  .swipe-hint{
-    display:flex;align-items:center;gap:8px;
-    margin:-14px 0 18px;
-    font-size:var(--fs-xs);letter-spacing:.14em;text-transform:uppercase;color:var(--mute-2);
-  }
-  .swipe-hint span{animation:swipeArrow 1.8s var(--ease) infinite;display:inline-block;}
-  @keyframes swipeArrow{0%,100%{transform:translateX(0);opacity:.5;}50%{transform:translateX(7px);opacity:1;}}
+  /* lo stesso spazio sotto e di fianco: l'incastro usa la distanza
+     orizzontale anche per quella verticale, quindi devono coincidere */
+  .reels > .reel{margin-bottom:8px;}
+  /* Entrano come il resto del sito, in dissolvenza mentre scorri - ma
+     senza la spinta dal basso. L'incastro misura l'altezza di ogni
+     card cosi' com'e' sullo schermo, trasformazioni comprese: una card
+     ancora rimpicciolita dalla sua entrata risulterebbe tre pixel piu'
+     bassa, e con spazi da otto pixel la riga sotto le salirebbe
+     addosso. Senza spinta la misura e' quella vera. Per lo stesso
+     motivo qui non si sollevano al passaggio del mouse: su card cosi'
+     fitte andrebbero a coprire quella di sopra. */
+  .reels > .reel.reveal{transform:none;transition-delay:0s;}
+  /* e arrivano riga per riga, da sinistra a destra */
+  .reels > .reel.reveal:nth-child(3n+2){transition-delay:.08s;}
+  .reels > .reel.reveal:nth-child(3n){transition-delay:.16s;}
+  /* card piccole: angoli, scritte ed etichette in proporzione */
+  .reel{border-radius:10px;}
+  .reel__top{top:6px;left:6px;right:6px;}
+  .reel .chip{padding:3px 6px;gap:3px;font-size:.5rem;letter-spacing:.05em;}
+  .reel__play{width:34px;height:34px;}
+  .reel__play svg{width:12px;height:12px;}
+  .reel__info{left:7px;right:7px;bottom:7px;}
+  .reel__title{font-size:.66rem;line-height:1.25;}
+  .reel__stats{gap:7px;margin-top:4px;font-size:.55rem;}
+  .reel__stats span{gap:3px;}
+  .reel__stats svg{width:9px;height:9px;}
+  .reel__fb span{font-size:.8rem;}
   .stats{grid-template-columns:1fr;}
   .stat{display:flex;align-items:baseline;gap:14px;}
   .stat__lab{margin-top:0;}
@@ -872,9 +970,6 @@ body.menu-open .menu__link{animation:menuIn .55s var(--ease-out) forwards;}
   .hero__name .l2{align-self:flex-end;}
   .btn{width:100%;}
   .footer__inner{justify-content:center;text-align:center;}
-}
-@media (max-width:420px){
-  .reels > .reel{flex-basis:78%;}
 }
 
 /* ---------- 17. MOTION / PRINT ---------- */
