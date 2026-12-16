@@ -79,7 +79,8 @@
 
   /* Ogni card occupa tante righe da 1px quanto e' alta (piu' il distacco):
      cosi' la griglia incastra reel 9:16 e post 4:5 senza lasciare buchi.
-     Sul carosello del telefono non serve: li' le card sono in fila. */
+     Vale anche sul telefono, dove i contenuti stanno tre per riga. Se un
+     giorno non fossero piu' in griglia, le card tornano normali da sole. */
   function initIncastro(grid) {
     const calcola = () => {
       const cards = $$(".reel", grid);
@@ -621,15 +622,18 @@
      inseguire la propria coda. */
   function initPassaggio() {
     const hero = $("#heroScroll");
+    const palco = $("#heroStage");
+    const scritta = $("#heroName");
     const sec = $("#chi-sono");
     const ritratto = sec && $(".portrait", sec);
-    const bio = sec && $(".bio", sec);
-    if (!hero || !sec || !ritratto || !bio || REDUCED) return;
+    if (!hero || !scritta || !sec || !ritratto || REDUCED) return;
     document.documentElement.classList.add("fusione-ok");
 
-    /* il nome dell'hero: il suo --q dice quanto e' gia' sbriciolato */
-    const scritta = $("#heroName");
-    const telefono = window.matchMedia("(max-width:680px)");
+    /* Il punto dell'hero (da 0 a 1) in cui sparisce l'ultimo coccio: li'
+       la bolla deve stare esattamente dove c'era il nome. Viene dalla
+       rottura di initHeroScroll (da 0.91 a 0.995): se cambia la', va
+       cambiato anche qui. */
+    const ARRIVO = .995;
 
     const cima = el => {
       let y = 0;
@@ -648,58 +652,85 @@
       prima[nome] = t;
       el.style.setProperty(nome, t);
     };
-    const togli = (el, nome) => {
-      if (!(nome in prima)) return;
-      delete prima[nome];
-      el.style.removeProperty(nome);
+
+    /* LE MISURE DELLA PAGINA. Cambiano solo con lo schermo, o quando
+       l'impaginazione si assesta (i font che arrivano allungano il
+       testo): le rifaccio solo allora, non a ogni passo di scorrimento. */
+    let m = null;
+    const misura = () => {
+      const vh = window.innerHeight;
+      /* Per la sovrapposizione uso l'altezza del palco (100svh), che
+         resta ferma, e non quella della finestra: sul telefono la barra
+         del browser va e viene mentre scorri, e la sezione salterebbe
+         su e giu' sotto il dito. */
+      const fermo = palco ? palco.offsetHeight : vh;
+      const altaHero = hero.offsetHeight;
+      /* il centro della bolla dentro la sezione, e quello del nome sullo schermo */
+      const centro = cima(ritratto) - cima(sec) + ritratto.offsetHeight / 2;
+      const centroNome = scritta.offsetTop + scritta.offsetHeight / 2;
+      /* Quanto la sezione entra nell'hero: abbastanza perche', quando
+         sparisce l'ultimo coccio, la bolla stia proprio sul nome. Telefono
+         e PC hanno sezioni diverse (una colonna o due, testo piu' o meno
+         alto), per questo la misuro invece di fissarla. */
+      const fusione = altaHero - ARRIVO * (altaHero - fermo) + centro - centroNome;
+      scrivi(sec, "--fusione", fusione, "px");
+      scrivi(sec, "--centro", centro, "px");
+      const fineHero = cima(hero) + altaHero - vh;
+      const cimaSez = cima(sec);
+      /* Il link "Chi sono" del menu arriva alla fine dell'hero, a nome
+         gia' sbriciolato. Il margine del menu (scroll-padding) lo tolgo,
+         perche' il browser lo aggiunge da se'. */
+      const menu = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      scrivi(sec, "--approdo", cimaSez - menu - fineHero, "px");
+      m = {
+        vh, fineHero, cimaSez,
+        alta: sec.offsetHeight,
+        vuoto: parseFloat(getComputedStyle(sec).paddingBottom) || 0,
+      };
     };
 
     let raf = 0;
     const draw = () => {
       raf = 0;
-      const vh = window.innerHeight, sy = window.scrollY;
-      /* prima tutte le letture, poi tutte le scritture */
-      const ys = cima(sec) - sy, yr = cima(ritratto) - sy, yb = cima(bio) - sy;
+      if (!m) misura();
+      const { vh, fineHero, cimaSez, alta, vuoto } = m;
+      const sy = window.scrollY;
+      const ys = cimaSez - sy;
 
-      if (!telefono.matches || !scritta) {
-        togli(sec, "--sotto");
-        scrivi(sec, "--ct", tratto(ys, vh, vh * .2));
-        scrivi(ritratto, "--pt", tratto(yr, vh * 1.25, vh * .45));
-        scrivi(bio, "--bt", tratto(yb, vh * 1.15, vh * .35));
-        return;
-      }
-
-      /* SUL TELEFONO LA SEZIONE ARRIVA TUTTA INSIEME, SOPRA IL NOME.
-         Il CSS la fa entrare quasi per intero nell'hero; qui la tengo
-         appena sotto lo schermo finche' il nome e' intero, e la lascio
-         salire man mano che si sbriciola. Il ritmo lo da' il nome stesso
-         (--q, scritto dall'hero), non lo scorrimento: cosi' la bolla
-         arriva sopra i cocci mentre volano, anche quando l'hero
-         ammorbidisce e resta un attimo indietro. A meta' sbriciolamento
-         la sezione e' al suo posto e da li' scorre con la pagina. */
+      /* Finche' il nome e' intero la sezione aspetta appena sotto lo
+         schermo; man mano che si sbriciola la lascio salire. Il ritmo lo
+         da' il nome stesso (--q, scritto dall'hero), non lo scorrimento:
+         cosi' la sezione passa sopra i cocci mentre volano, anche quando
+         l'hero ammorbidisce e resta un attimo indietro. */
       const q = parseFloat(scritta.style.getPropertyValue("--q")) || 0;
-      /* Un colpo di pollice deciso, o un salto dal menu, possono portare
-         la pagina oltre l'hero prima che il nome abbia finito: la sezione
-         non lo aspetta. Un terzo di schermo dopo la fine dell'hero e'
-         comunque al suo posto, e non finisce mai sopra quella dopo. */
-      const fineHero = cima(hero) + hero.offsetHeight - vh;
+      /* Un colpo deciso di pollice o di rotella, o un salto dal menu,
+         possono portare la pagina oltre l'hero prima che il nome abbia
+         finito: la sezione non lo aspetta. Un terzo di schermo dopo la
+         fine dell'hero e' comunque al suo posto. */
       const oltre = Math.min(1, Math.max(0, (sy - fineHero) / (vh * .3)));
       const k = Math.max(liscio(Math.min(1, q / .8)), oltre);
-      const sotto = (1 - k) * Math.max(0, vh - ys);
+      let sotto = (1 - k) * Math.max(0, vh - ys);
+      /* E non finisce mai sopra la sezione dopo: se il contenuto di
+         quella e' gia' in vista, questa resta giu' al massimo quanto lo
+         spazio vuoto che le separa (i loro margini interni). */
+      const dopo = ys + alta + vuoto - vh;
+      sotto = Math.min(sotto, 2 * vuoto + 20 * Math.max(0, dopo));
 
       scrivi(sec, "--sotto", sotto, "px");
       scrivi(sec, "--ct", tratto(ys + sotto, vh, vh * .2));
-      scrivi(ritratto, "--pt", k);
+      scrivi(sec, "--pt", k);
     };
     const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
+    const rimisura = () => { m = null; kick(); };
     window.addEventListener("scroll", kick, { passive: true });
-    window.addEventListener("resize", kick, { passive: true });
+    window.addEventListener("resize", rimisura, { passive: true });
+    if ("ResizeObserver" in window) new ResizeObserver(rimisura).observe(sec);
     /* La sezione deve andare insieme ai cocci, e i cocci non seguono lo
        scorrimento di netto: l'hero ammorbidisce il suo avanzamento e il
        nome continua a sbriciolarsi per un attimo anche a pagina ferma.
        Allora ascolto il nome stesso: ogni volta che l'hero ne riscrive
        lo stato, ricalcolo la sezione. */
-    if (scritta && "MutationObserver" in window) {
+    if ("MutationObserver" in window) {
       new MutationObserver(kick).observe(scritta, { attributes: true, attributeFilter: ["style"] });
     }
     draw();

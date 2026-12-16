@@ -559,31 +559,39 @@ body.menu-open .menu__link{animation:menuIn .55s var(--ease-out) forwards;}
    intera di buio vuoto, e solo dopo arrivava il "Chi sono": due pagine
    messe in fila. Adesso si passano il testimone.
 
-   - Il "Chi sono" sale dentro il tratto finale dell'hero (--fusione):
-     il nero resta, ma e' il buio da cui la sezione emerge, non un vuoto
-     da attraversare.
-   - Mentre la scena dell'hero si spegne, da sotto sale una luce blu: e'
-     la sezione nuova che filtra nel buio di quella vecchia.
-   - Il ritratto arriva dalla profondita', come le cose dell'hero, con
-     le due bolle su piani diversi; il testo lo segue con un filo di
-     ritardo.
-   Tutto legato allo scorrimento: se torni su, si disfa.
+   - Il "Chi sono" entra quasi per intero nell'hero (--fusione), ma
+     finche' il nome e' intero aspetta appena sotto lo schermo (--sotto).
+   - Quando il nome comincia a sbriciolarsi la sezione sale tutta d'un
+     pezzo, con la sua luce blu, e passa sopra i cocci: quando sparisce
+     l'ultimo, la bolla e' esattamente dove c'era il nome.
+   - Il ritratto arriva dalla profondita', come le cose dell'hero, con le
+     due bolle su piani diversi; il testo invece e' gia' scritto e
+     viaggia attaccato a lui.
+   Da li' la sezione scorre con la pagina come tutto il resto. Segue il
+   nome anche all'indietro: se torni su, si disfa.
 
-   --ct, --pt e --bt li scrive main.js (initPassaggio). La classe
-   fusione-ok la mette solo se l'hero anima davvero: senza JS, o con il
-   movimento ridotto, la pagina resta esattamente com'era. */
+   --fusione, --sotto, --centro, --approdo, --ct e --pt li scrive main.js
+   (initPassaggio). La classe fusione-ok la mette solo se l'hero anima
+   davvero: senza JS, o con il movimento ridotto, la pagina resta
+   esattamente com'era. */
 html.fusione-ok #chi-sono{
-  --fusione:30svh;
-  margin-top:calc(var(--fusione) * -1);
+  /* --pt: quanto e' arrivata la sezione (0-1). Il ritratto si accende un
+     po' dopo che la sua luce e' arrivata, e il testo con lui: sul PC gli
+     sta di fianco e, pieno da subito, lo anticiperebbe */
+  --po:clamp(0, calc((var(--pt,1) - .22) / .5), 1);
+  margin-top:calc(var(--fusione,30svh) * -1);
+  translate:0 var(--sotto,0px);
   z-index:2;
+  /* il link "Chi sono" del menu porta a nome gia' sbriciolato, con la
+     sezione al suo posto, non a meta' hero con la sezione nascosta */
+  scroll-margin-top:var(--approdo,0px);
 }
 html.fusione-ok #chi-sono::before{
   content:"";position:absolute;z-index:-1;pointer-events:none;
-  /* a meta' strada fra il ritratto e il centro dello schermo, dove il
-     nome si e' appena sbriciolato: la luce nuova nasce li' */
-  left:38%;top:calc(var(--fusione) * .35);
+  /* la luce nasce dietro la bolla, un po' spostata verso il centro */
+  left:38%;top:var(--centro,50%);
   width:min(1350px,135vw);aspect-ratio:3/2;
-  transform:translate(-50%,-22%);
+  transform:translate(-50%,-50%);
   background:radial-gradient(closest-side,
     rgba(43,107,255,.32) 0%,
     rgba(34,211,238,.13) 50%,
@@ -591,13 +599,8 @@ html.fusione-ok #chi-sono::before{
   opacity:var(--ct,1);
 }
 html.fusione-ok #chi-sono .portrait.reveal{
-  /* il ritratto si accende un po' dopo che la sua luce e' arrivata */
-  --po:clamp(0, calc((var(--pt,1) - .22) / .5), 1);
   opacity:var(--po);
-  /* --spinta: quanto arriva da sotto rispetto al testo. Sul telefono e'
-     zero, perche' li' bolla e testo viaggiano attaccati (vedi sotto). */
   transform:perspective(1200px)
-    translate3d(0, calc((1 - var(--pt,1)) * var(--spinta,110px)), 0)
     rotateX(calc((1 - var(--pt,1)) * 12deg))
     scale(calc(.74 + var(--pt,1) * .26));
   filter:none;transition:none;
@@ -608,41 +611,22 @@ html.fusione-ok #chi-sono .portrait.reveal{
    galleggiamento, e i due movimenti cosi' si sommano invece di pestarsi */
 html.fusione-ok #chi-sono .portrait .b1{translate:0 calc((1 - var(--pt,1)) * 150px);}
 html.fusione-ok #chi-sono .portrait .b2{translate:0 calc((1 - var(--pt,1)) * -60px);}
-/* La colonna del testo sale piu' piano della pagina, e parte piu' in
-   basso: sul PC e' piu' alta del ritratto e cominciava prima di lui, con
-   un "Ciao" da solo in fondo allo schermo nero. Cosi' e' il ritratto,
-   con la sua luce, ad aprire il passaggio, e il testo lo segue. */
-html.fusione-ok #chi-sono .bio{
-  transform:translate3d(0, calc((1 - var(--bt,1)) * 130px), 0);
+html.fusione-ok #chi-sono .bio{opacity:var(--po);}
+/* il testo arriva gia' scritto, insieme alla bolla, invece di comparire
+   parola per parola quando la sezione e' gia' li' */
+html.fusione-ok #chi-sono .bio [data-anim] .word,
+html.fusione-ok #chi-sono .bio [data-anim] .word__in{
+  opacity:1;transform:none;filter:none;animation:none;
+}
+/* Con due colonne anche i numeri sono gia' in vista quando la sezione
+   arriva, e arrivano con lei. A una colonna stanno piu' giu' e si
+   accendono quando ci scorri, come nel resto del sito. */
+@media (min-width:901px){
+  html.fusione-ok #chi-sono .stat.reveal{opacity:1;transform:none;filter:none;transition:none;}
 }
 /* a una colonna il ritratto sta in mezzo, e la luce con lui */
 @media (max-width:900px){
   html.fusione-ok #chi-sono::before{left:50%;}
-}
-/* SUL TELEFONO IL "CHI SONO" ARRIVA TUTTO INSIEME, SOPRA IL NOME.
-   La sezione entra quasi per intero nell'hero (--fusione), ma finche'
-   il nome e' intero main.js la tiene appena sotto lo schermo (--sotto).
-   Quando il nome comincia a sbriciolarsi la lascia andare: sale d'un
-   pezzo, bolla davanti e testo subito sotto, e a meta' sbriciolamento
-   e' gia' al suo posto, con la bolla sopra i cocci. Da li' scorre con
-   la pagina come tutto il resto: niente attese, niente pezzi che
-   arrivano dopo. */
-@media (max-width:680px){
-  html.fusione-ok #chi-sono{
-    --fusione:88svh;
-    translate:0 var(--sotto,0px);
-  }
-  /* la luce dietro la bolla, col centro sul suo centro */
-  html.fusione-ok #chi-sono::before{top:calc(52px + 24.8vw);}
-  /* bolla e testo viaggiano attaccati: niente spinte proprie */
-  html.fusione-ok #chi-sono .portrait.reveal{--spinta:0px;}
-  html.fusione-ok #chi-sono .bio{transform:none;}
-  /* e il testo arriva gia' scritto, insieme alla bolla, invece di
-     comparire parola per parola quando la sezione e' gia' li' */
-  html.fusione-ok #chi-sono .bio [data-anim] .word,
-  html.fusione-ok #chi-sono .bio [data-anim] .word__in{
-    opacity:1;transform:none;filter:none;animation:none;
-  }
 }
 @keyframes wave{0%,60%,100%{transform:rotate(0);}15%{transform:rotate(16deg);}30%{transform:rotate(-10deg);}45%{transform:rotate(12deg);}}
 
