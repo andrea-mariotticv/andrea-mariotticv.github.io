@@ -82,7 +82,9 @@ const CLIENTI = [
    video      : il reel intero, senza audio, es. "assets/video/reel/nome.mp4"
                 (togli la riga se non c'è: resta la copertina). Se accanto metti
                 nome.av1.mp4, i browser che lo leggono usano quello, più leggero
-   link       : indirizzo del contenuto su Instagram
+   slide      : solo per i post con più immagini: quelle dopo la copertina, in ordine, larghe 656.
+                Nella scheda compaiono le freccette per passare da una all'altra
+   link       : indirizzo su Instagram. Si apre solo dai reel: i post si guardano qui
    priorita   : 1 = il più importante. Decide solo l'ordine nella sezione, da PC e negli
                 slider da telefono; a parità di numero vale l'ordine di questa lista
 --------------------------------------------------------- */
@@ -238,6 +240,8 @@ const CONTENUTI = [
     formato: "post",
     piattaforma: "instagram",
     img: "assets/img/reel/post-ftc-euros.webp",
+    slide: ["assets/img/post/euro-2.webp", "assets/img/post/euro-3.webp", "assets/img/post/euro-4.webp",
+      "assets/img/post/euro-5.webp", "assets/img/post/euro-6.webp", "assets/img/post/euro-7.webp"],
     link: "https://www.instagram.com/p/DbauLwiglLl/"
   },
   {
@@ -268,6 +272,7 @@ const CONTENUTI = [
     formato: "post",
     piattaforma: "instagram",
     img: "assets/img/reel/post-collage.webp",
+    slide: ["assets/img/post/villaggio-2.webp", "assets/img/post/villaggio-3.webp"],
     link: "https://www.instagram.com/p/Daxzopagp8V/"
   },
   {
@@ -278,6 +283,7 @@ const CONTENUTI = [
     formato: "post",
     piattaforma: "instagram",
     img: "assets/img/reel/post-ftc-spiderman.webp",
+    slide: ["assets/img/post/spiderman-2.webp", "assets/img/post/spiderman-3.webp"],
     link: "https://www.instagram.com/p/DbsftPlAjjx/"
   },
   {
@@ -287,7 +293,9 @@ const CONTENUTI = [
     priorita: 5,
     formato: "post",
     piattaforma: "instagram",
-    img: "assets/img/reel/post-ftc-valori.webp",
+    img: "assets/img/post/valori-1.webp",
+    slide: ["assets/img/post/valori-2.webp", "assets/img/post/valori-3.webp",
+      "assets/img/post/valori-4.webp", "assets/img/post/valori-5.webp"],
     link: "https://www.instagram.com/p/DaA3d6Lgr-y/"
   }
 ];

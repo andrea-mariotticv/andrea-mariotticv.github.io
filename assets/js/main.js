@@ -60,16 +60,29 @@
 
   /* ---------- 1. sezioni dai dati ---------- */
   const copertina = c => {
-    const tipo = c.formato === "post" ? "Post" : "Reel";
-    return `
-      <a class="cover cover--${c.formato === "post" ? "post" : "reel"}" href="${esc(c.link)}" target="_blank" rel="noopener">
+    const foto = `<img src="${esc(c.img)}" alt="" loading="lazy" decoding="async">`;
+    if (c.formato !== "post") return `
+      <a class="cover cover--reel" href="${esc(c.link)}" target="_blank" rel="noopener">
         <span class="cover__img">
-          <span class="cover__foto"${c.video ? ` data-reel="${esc(c.video)}"` : ""}><img src="${esc(c.img)}" alt="" loading="lazy" decoding="async"></span>
+          <span class="cover__foto"${c.video ? ` data-reel="${esc(c.video)}"` : ""}>${foto}</span>
           <span class="sel"></span>
           <span class="cover__open">Apri ${icona("fuori")}</span>
         </span>
-        <span class="cover__cap">${esc(c.titolo)}<small>${tipo}</small></span>
+        <span class="cover__cap">${esc(c.titolo)}<small>Reel</small></span>
       </a>`;
+    /* i post si guardano qui, senza uscire dal sito: con le freccette se hanno più immagini */
+    const n = (c.slide?.length || 0) + 1;
+    const freccia = (classe, nome) => `<button type="button"${classe} aria-label="${nome}: ${esc(c.titolo)}">${icona("lato")}</button>`;
+    return `
+      <div class="cover cover--post"${n > 1 ? ` data-post="${CONTENUTI.indexOf(c)}" role="group" aria-label="${esc(c.titolo)}, ${n} immagini"` : ""}>
+        <span class="cover__img">
+          <span class="cover__foto">${n > 1 ? `<span class="pista">${foto}</span>` : foto}</span>
+          ${n > 1 ? `<span class="passi" aria-hidden="true">${'<i class="ora"></i>' + "<i></i>".repeat(n - 1)}</span>
+          <span class="frecce">${freccia(' class="via"', "Immagine precedente")}${freccia("", "Immagine successiva")}</span>
+          <span class="sr" aria-live="polite"></span>` : ""}
+        </span>
+        <span class="cover__cap">${esc(c.titolo)}<small>Post</small></span>
+      </div>`;
   };
 
   const LAYOUT = ["mosaico", "fila", "parete"];
@@ -622,6 +635,58 @@
       if (el.film) si ? el.film.play().catch(() => {}) : el.film.pause();
     });
     guarda("150% 0px", (el, si) => { if (!si && el.film) togli(el); });
+  }
+
+  /* i post a più immagini: scorrono da soli, uno alla volta, finché non si usano le freccette */
+  const post = $$("[data-post]").map(el => ({
+    el, c: CONTENUTI[el.dataset.post], pista: $(".pista", el), passi: $$(".passi i", el), frecce: $$(".frecce button", el),
+    ora: 0, ultima: 0, vista: false, pronta: false, aMano: false
+  }));
+  if (post.length) {
+    /* le altre immagini arrivano quando la sezione si avvicina. In fondo c'è di nuovo la prima: il giro prosegue senza tornare indietro */
+    const procura = s => (s.chieste ??= (async () => {
+      const altre = [...s.c.slide, s.c.img].map(src => Object.assign(new Image(), { alt: "", decoding: "async", src }));
+      try { await Promise.all(altre.map(i => i.decode())); } catch { return; }      /* se ne manca una resta la copertina */
+      s.pista.append(...altre);
+      s.pronta = true;
+    })());
+    /* a = dove arrivare; la posizione dopo l'ultima è la copia della prima */
+    const vai = (s, a, tempi) => {
+      const da = new DOMMatrix(getComputedStyle(s.pista).transform).m41 / s.pista.offsetWidth;   /* anche a metà di un passo */
+      s.ora = a % s.passi.length;
+      s.pista.getAnimations().forEach(x => x.cancel());
+      s.pista.style.transform = `translateX(${-100 * s.ora}%)`;
+      if (!fermo.matches) s.pista.animate([{ transform: `translateX(${100 * da}%)` }, { transform: `translateX(${-100 * a}%)` }], tempi);
+      s.passi.forEach((p, i) => p.classList.toggle("ora", i === s.ora));
+      const via = [s.ora === 0, s.ora === s.passi.length - 1];
+      s.frecce.forEach((f, i) => {
+        if (via[i] && document.activeElement === f) s.frecce[1 - i].focus({ preventScroll: true });
+        f.classList.toggle("via", via[i]);
+      });
+    };
+    post.forEach(s => s.frecce.forEach((f, i) => f.addEventListener("click", async () => {
+      s.aMano = true;
+      await procura(s);
+      const a = s.ora + (i ? 1 : -1);
+      if (!s.pronta || a < 0 || a >= s.passi.length) return;
+      vai(s, a, { duration: 520, easing: "cubic-bezier(.2,.8,.2,1)" });
+      $(".sr", s.el).textContent = `Immagine ${a + 1} di ${s.passi.length}`;
+    })));
+    const guarda = (opzioni, fai) => {
+      const occhio = new IntersectionObserver(voci => voci.forEach(v => fai(post.find(s => s.el === v.target), v.isIntersecting)), opzioni);
+      post.forEach(s => occhio.observe(s.el));
+    };
+    if (!navigator.connection?.saveData) guarda({ rootMargin: "100% 0px" }, (s, si) => { if (si) procura(s); });
+    if (conVideo) {
+      guarda({ threshold: .6 }, (s, si) => { s.vista = si; s.ultima = Math.max(s.ultima, performance.now() - 1500); });
+      setInterval(() => {
+        const ora = performance.now();
+        const s = !document.hidden && post.filter(x => x.vista && x.pronta && !x.aMano && ora - x.ultima > 2900).sort((x, y) => x.ultima - y.ultima)[0];
+        if (!s) return;
+        s.ultima = ora;
+        vai(s, s.ora + 1, { duration: 950, easing: "cubic-bezier(.65,0,.15,1)" });
+      }, 1000);
+    }
   }
 
   /* lo scroll dei siti è un video che gira da solo, in continuo: si riposa solo quando non si vede */
