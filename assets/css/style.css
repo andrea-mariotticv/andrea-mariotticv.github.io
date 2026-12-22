@@ -235,23 +235,27 @@ a.cover:is(:hover,:focus-visible) .cover__foto :is(img,video){scale:1.06}
 .frecce button:active::before{transform:scale(.88)}
 @media (hover:hover) and (pointer:fine){.frecce button:hover::before{background:#fff;transform:scale(1.14)}}
 
-/* mosaico: uno grande, quattro accanto */
-.client--mosaico{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--sezione) clamp(24px,4vw,72px)}
-.client--mosaico .client__head{display:flex;flex-direction:column;justify-content:space-between}
-.client--mosaico .client__media{
-  --w:clamp(250px,min(28vw,41svh),470px);
-  display:grid;grid-template-columns:var(--w) calc((var(--w) - var(--gap))/2) calc((var(--w) - var(--gap))/2);
-  gap:calc(var(--gap)*1.3) var(--gap);
+/* mosaico e fila da PC: lo stesso ordine della parete. Nome e testo in testa, sulla stessa riga,
+   e sotto le copertine da bordo a bordo. Il testo parte a filo con una copertina */
+@media not all and (max-width:1000px){
+  .client:not(.client--parete) :is(.client__head,.client__media){display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:var(--gap)}
+  .client:not(.client--parete) .client__head{align-items:end;align-items:last baseline;margin-bottom:clamp(32px,4vw,64px)}
+  .client:not(.client--parete) .client__name{grid-column:span var(--meta);white-space:nowrap}
+  .client:not(.client--parete) .client__text{grid-column:calc(var(--meta) + 1)/-1;max-width:26em;margin-top:0}
 }
-.client--mosaico .cover:first-child{grid-row:span 2}
-.client--mosaico .cover:first-child .cover__img{flex:1;aspect-ratio:auto}
-.client--mosaico .cover:not(:first-child) .cover__cap{min-height:calc(12px + 5.2em)}
-.client--mosaico .cover:first-child .cover__cap{min-height:calc(12px + 5.2em)}
-
-/* fila: copertine a sinistra, testo a destra */
-.client--fila{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--sezione) clamp(24px,4vw,72px)}
-.client--fila .client__head{order:2;align-self:end}
-.client--fila .client__media{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(150px,min(66vw/(var(--n) + .3),38svh),380px);gap:var(--gap)}
+/* su tablet: nome e testo sopra; il mosaico ha il primo grande e quattro accanto, la fila tutti uguali */
+@media (max-width:1000px){
+  .client--mosaico,.client--fila{display:grid;grid-template-columns:minmax(0,1fr);gap:36px}
+  .client--mosaico .client__media{
+    --w:calc((100vw - var(--g)*2 - var(--gap))/2);
+    display:grid;grid-template-columns:var(--w) calc((var(--w) - var(--gap))/2) calc((var(--w) - var(--gap))/2);
+    gap:calc(var(--gap)*1.3) var(--gap);
+  }
+  .client--mosaico .cover:first-child{grid-row:span 2}
+  .client--mosaico .cover:first-child .cover__img{flex:1;aspect-ratio:auto}
+  .client--mosaico .cover__cap{min-height:calc(12px + 5.2em)}
+  .client--fila .client__media{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:var(--gap)}
+}
 
 /* parete: reel sopra, post sotto, a filo su tutti e due i lati */
 .client--parete .client__head{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,80px);align-items:end;margin-bottom:clamp(32px,4vw,64px)}
@@ -450,12 +454,6 @@ a.cover:is(:hover,:focus-visible) .cover__foto :is(img,video){scale:1.06}
 }
 
 /* ---------- schermi medi e telefono ---------- */
-@media (max-width:1000px){
-  .client--mosaico,.client--fila{grid-template-columns:minmax(0,1fr);gap:36px}
-  .client--fila .client__head{order:0}
-  .client--mosaico .client__media{--w:calc((100vw - var(--g)*2 - var(--gap))/2)}
-  .client--fila .client__media{grid-auto-flow:row;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
-}
 @media (max-width:900px),(max-aspect-ratio:1/1){
   /* apertura impilata: striscia, nome su due righe, comandi e testo in fondo */
   .hero{grid-template:minmax(0,1fr) auto auto/minmax(0,1fr);gap:18px;min-height:620px}

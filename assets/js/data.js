@@ -37,12 +37,13 @@ const APERTURA = {
    1) CLIENTI: una sezione a tutta pagina per ciascuno
    ---------------------------------------------------------
    nome    : deve essere identico al campo "cliente" dei contenuti qui sotto
-   titolo  : il nome scritto in grande ("\n" manda a capo)
+   titolo  : il nome scritto in grande ("\n" manda a capo su tablet e telefono)
    sfondo  : colore della sezione
    testo   : colore dei testi sopra lo sfondo
-   layout  : "mosaico" → il primo contenuto grande, gli altri accanto (ideale con 5)
-             "fila"    → una riga accanto al testo (ideale con 3 o 4)
-             "parete"  → tutti a tutta larghezza, reel sopra e post sotto (da 6 in su)
+   layout  : da PC l'ordine è sempre lo stesso: nome e testo in alto, contenuti sotto a tutta larghezza.
+             "mosaico" → una riga; su tablet il primo è grande e gli altri accanto (ideale con 5)
+             "fila"    → una riga anche su tablet (ideale con 3 o 4)
+             "parete"  → due righe: reel sopra e post sotto (da 6 in su)
 --------------------------------------------------------- */
 const CLIENTI = [
   {

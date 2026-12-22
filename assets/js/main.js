@@ -95,12 +95,12 @@
       ? riga(lista.filter(c => c.formato !== "post")) + riga(lista.filter(c => c.formato === "post"))
       : lista.map(copertina).join("");
     return `
-      <section class="client client--${layout} tone" data-tone style="--bg:${esc(k.sfondo)};--fg:${esc(k.testo)}">
+      <section class="client client--${layout} tone" data-tone style="--bg:${esc(k.sfondo)};--fg:${esc(k.testo)};--n:${Math.min(6, lista.length)};--meta:${Math.ceil(Math.min(6, lista.length) / 2)}">
         <div class="client__head">
           <h3 class="client__name">${esc(k.titolo)}</h3>
           <p class="client__text lead">${esc(k.descrizione)}</p>
         </div>
-        <div class="client__media" style="--n:${lista.length}">${media}</div>
+        <div class="client__media">${media}</div>
       </section>`;
   }).join("");
 
@@ -418,12 +418,14 @@
     return { el, span: el.firstChild, testo, da: +el.dataset.from, a: +el.dataset.to, piccolo: +el.dataset.small || 0 };
   });
   /* i nomi dei clienti riempiono la loro colonna, anche se domani ne aggiungi uno più lungo */
+  const tablet = matchMedia("(max-width:1000px)");
   const nomi = $$(".client__name").map(el => ({ el, righe: el.textContent.split("\n") }));
   const adatta = () => {
     for (const n of nomi) {
-      const L = n.el.parentElement.clientWidth, stretto = innerWidth <= 700;
-      const colonna = !stretto && n.el.closest(".client--parete") ? L * .46 : L;
-      n.el.style.fontSize = Math.min(colonna / n.em, innerWidth * (stretto ? .34 : .16)) + "px";
+      const L = n.el.parentElement.clientWidth, stretto = innerWidth <= 700, parete = n.el.closest(".client--parete");
+      const inRiga = !parete && !tablet.matches;       /* da PC il nome sta su una riga, accanto al testo */
+      const colonna = inRiga ? n.el.clientWidth * .94 : parete && !stretto ? L * .46 : L;
+      n.el.style.fontSize = Math.min(colonna / (inRiga ? n.emRiga : n.em), innerWidth * (stretto ? .34 : .16)) + "px";
     }
     for (const f of adatti) {
       const L = f.el.clientWidth;
@@ -741,7 +743,9 @@
     adatti.forEach(f => { f.em = larghezza(f.testo, getComputedStyle(f.span)); });
     nomi.forEach(n => {
       const { letterSpacing, fontSize } = getComputedStyle(n.el);
-      n.em = Math.max(...n.righe.map(r => larghezza(r, { fontWeight: 800, letterSpacing, fontSize })(62)));
+      const em = r => larghezza(r, { fontWeight: 800, letterSpacing, fontSize })(62);
+      n.em = Math.max(...n.righe.map(em));
+      n.emRiga = em(n.righe.join(" "));
     });
     metro.remove();
     tutto();
