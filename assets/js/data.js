@@ -64,7 +64,7 @@ const CLIENTI = [
   {
     nome: "FTC Italy",
     titolo: "FTC Italy",
-    descrizione: "Per diversi mesi ho ricoperto il ruolo di Social Media Manager per FIRST Tech Challenge Italia, occupandomi della strategia di comunicazione e della gestione dei contenuti social. Ho ideato, scritto, girato e montato diversi video, oltre a progettare grafiche e caroselli per i social.",
+    descrizione: "Per 7 mesi ho ricoperto il ruolo di Social Media Manager per FIRST Tech Challenge Italia, occupandomi della strategia di comunicazione e della gestione dei contenuti social. Ho ideato, scritto, girato e montato diversi video, oltre a progettare grafiche e caroselli per i social.",
     sfondo: "#06414C",
     testo: "#FFFFFF",
     layout: "parete"

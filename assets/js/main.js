@@ -184,6 +184,61 @@
     };
   };
 
+  /* la freccia sulla maniglia: una forma sola che cambia senza stacchi.
+     k segue il riquadro: 0 = punte in fuori (si allarga), 1 = punte in dentro (si torna ai reel).
+     tira va da 0 a 1: col mouse sopra resta a 1, da sola fa due respiri e poi riposa. */
+  const maniglia = $("#maniglia"), [sx, dx] = $$("path", maniglia);
+  const RIPOSO = 1500, RESPIRO = 1700;
+  let tira = 0, velT = 0, sopra = false, invita = false, giroF = 0, primaF = 0, daQuando = 0, sveglia = 0, palcoInVista = true;
+  const freccia = () => {
+    const k = clamp(t), f = n => +n.toFixed(2);
+    const punta = lerp(3 - 4 * tira, 8.5 + 1.4 * tira, k), coda = lerp(17 - 4 * tira, 1.4 * tira, k);
+    const ala = punta + lerp(5, -4.5, k), apre = lerp(5, 4.5, k);
+    const lato = x => `M${f(x(coda))} 12H${f(x(punta))}M${f(x(ala))} ${f(12 - apre)}L${f(x(punta))} 12L${f(x(ala))} ${f(12 + apre)}`;
+    sx.setAttribute("d", lato(x => x));
+    dx.setAttribute("d", lato(x => 24 - x));
+    maniglia.style.setProperty("--l", f(1 + tira * lerp(.3, -.16, k)));
+    maniglia.style.setProperty("--k", f(k));
+  };
+  const respira = ora => {
+    const dt = clamp((ora - primaF) / 1000, 0, .032);
+    primaF = ora;
+    const u = (ora - daQuando - RIPOSO) / RESPIRO, attiva = sopra || presa;
+    const arrivo = attiva ? 1 : invita && u > 0 && u < 1 ? Math.sin(2 * Math.PI * u) ** 2 : 0;
+    /* a passi piccoli: resta morbida anche se lo schermo va a pochi fotogrammi */
+    for (let i = 0; i < 8; i++) {
+      velT += ((arrivo - tira) * 190 - velT * 27) * dt / 8;
+      tira += velT * dt / 8;
+    }
+    if (Math.abs(arrivo - tira) < .002 && Math.abs(velT) < .01 && (attiva || u <= 0 || u >= 1)) {
+      tira = arrivo; velT = 0; giroF = 0;
+      freccia();
+      if (!attiva) { if (u >= 1) daQuando = ora; riposa(); }
+      return;
+    }
+    freccia();
+    giroF = requestAnimationFrame(respira);
+  };
+  const muoviFreccia = () => {
+    if (fermo.matches || giroF) return;
+    primaF = performance.now();
+    giroF = requestAnimationFrame(respira);
+  };
+  /* fra un respiro e l'altro non lavora: si risveglia quando è ora */
+  const riposa = () => {
+    clearTimeout(sveglia);
+    if (!invita || sopra || presa || !palcoInVista) return;
+    sveglia = setTimeout(muoviFreccia, Math.max(0, daQuando + RIPOSO - performance.now()) + 20);
+  };
+  const passa = si => {
+    if (sopra === si) return;
+    sopra = si;
+    if (!si) daQuando = performance.now();
+    muoviFreccia();
+  };
+  riquadro.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") passa(true); });
+  riquadro.addEventListener("pointerleave", () => passa(false));
+
   const disegna = () => {
     const s = clamp(lerp(125, box.stretto, t), 62, 125);
     box.corpi(s).forEach((c, i) => {
@@ -214,12 +269,12 @@
     riquadro.style.height = h + "px";
     riquadro.style.transform = `translate3d(${-w / 2}px,${(hs - h) / 2}px,0)`;
     sito.style.opacity = clamp((t - .15) / .45);
+    freccia();
     misura.textContent = t < .02 ? "9:16" : t > .98 ? "16:9" : `${Math.round(w)} × ${Math.round(h)}`;
   };
 
   /* i reel: la pagina si apre con le copertine, poi i video arrivano uno alla volta dal centro in fuori.
      Vanno solo quelli che si vedono; quelli lontani si tolgono di mezzo, così il sito resta leggero */
-  let palcoInVista = true;
   const rivedi = () => {
     if (!avviati || !box) return;
     const coperto = meta > .5, passo = lerp(box.hs0, box.hs1, clamp(t)) * 9 / 16 + box.gap, raggio = box.V / 2 / passo;
@@ -251,7 +306,7 @@
     }
     if (scorre) si ? scorre.play().catch(() => {}) : scorre.pause();
   };
-  new IntersectionObserver(voci => { palcoInVista = voci[voci.length - 1].isIntersecting; proietta(); rivedi(); }).observe(palco);
+  new IntersectionObserver(voci => { palcoInVista = voci[voci.length - 1].isIntersecting; proietta(); rivedi(); riposa(); }).observe(palco);
 
   const stato = () => {
     const siti = meta > .5;
@@ -287,6 +342,7 @@
     const r = riquadro.getBoundingClientRect();
     presa = { x: e.clientX, t, lato: e.clientX < r.left + r.width / 2 ? -1 : 1, mosso: false };
     riquadro.setPointerCapture(e.pointerId);
+    muoviFreccia();
   });
   riquadro.addEventListener("pointermove", e => {
     if (!presa) return;
@@ -299,6 +355,8 @@
     if (!presa) return;
     const { mosso, t: da } = presa;
     presa = null;
+    daQuando = performance.now();
+    muoviFreccia();
     tocca();
     /* un tocco secco cambia formato, un trascinamento va al più vicino nella direzione del gesto */
     verso(mosso ? (t > da ? (t > .3 ? 1 : 0) : (t < .7 ? 0 : 1)) : (meta > .5 ? 0 : 1));
@@ -508,6 +566,8 @@
       setTimeout(() => { if (!toccato && sito.firstElementChild.complete) verso(1); }, 1700);
       setTimeout(() => { if (!toccato) verso(0); }, 4000);
     }
+    /* finita la dimostrazione, la maniglia comincia a invitare */
+    setTimeout(() => { invita = true; riposa(); }, 4200);
     /* poi le copertine avanzano da sole, anche col mouse sopra e anche ai lati del sito.
        Dopo un clic o un trascinamento aspettano qualche secondo e ripartono */
     setInterval(() => {

@@ -137,11 +137,13 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square}
 .frame .sel{inset:-3px;border-width:4px;--s:14px;--linea:#fff}
 .frame__grip{
   position:absolute;right:-22px;top:50%;width:42px;height:42px;margin-top:-21px;
-  display:grid;place-items:center;background:#fff;color:var(--blu);
-  transition:transform .3s var(--ease);
+  display:grid;place-items:center;color:var(--blu);
+  transition:transform .45s var(--ease);
 }
-.frame__grip svg{width:24px;height:24px}
-.frame:hover .frame__grip{transform:scale(1.15)}
+/* forma della freccia, larghezza del quadratino (--l) e rientro (--k) li calcola main.js */
+.frame__grip::before{content:"";position:absolute;inset:0;background:#fff;transform:scaleX(var(--l,1))}
+.frame__grip svg{width:24px;height:24px;position:relative;overflow:visible}
+@media (hover:hover) and (pointer:fine){.frame:hover .frame__grip{transform:scale(1.15)}}
 .frame__tag{
   position:absolute;right:0;bottom:0;background:#fff;color:var(--blu);
   padding:5px 10px 4px;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;
@@ -370,7 +372,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square}
   .anima .tools:not(.visto) .tools__m b i{font-stretch:62%}
   .anima .offer .tools.visto li{opacity:1;transform:none}
 
-  /* scelta nei contatti e menu */
+  /* menu */
   .menu[open] .menu__links a{animation:affiora .6s var(--ease) both}
   .menu[open] .menu__links a:nth-child(2){animation-delay:.06s}
   .menu[open] .menu__links a:nth-child(3){animation-delay:.12s}
@@ -396,6 +398,8 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square}
   .hero__intro{grid-area:3/1;max-width:36em}
   .hero__name{flex-direction:column;align-items:flex-start}
   .word+.word{margin-top:-.02em}
+  /* qui il riquadro largo tocca i bordi: la maniglia rientra, così si vede intera */
+  .frame__grip{right:calc(-22px + 12px*var(--k,0))}
 }
 @media (max-width:700px){
   :root{--nav:60px}
