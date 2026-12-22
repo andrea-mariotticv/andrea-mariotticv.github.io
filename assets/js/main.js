@@ -10,6 +10,9 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const clamp = (n, a = 0, b = 1) => Math.min(b, Math.max(a, n));
   const fermo = matchMedia("(prefers-reduced-motion: reduce)");
+  /* sugli schermi da toccare niente insegue lo scorrimento: su Safari andrebbe a scatti.
+     Titoli e ritratto si animano una volta sola, quando si vedono */
+  const colDito = matchMedia("(hover:none) and (pointer:coarse)").matches;
 
   /* ---------- 0. video ----------
      Prima si apre la pagina, poi i video arrivano uno alla volta e solo dove si sta guardando.
@@ -339,6 +342,7 @@
 
   const stato = () => {
     const siti = meta > .5;
+    riquadro.classList.toggle("frame--sito", siti);
     proietta();
     rivedi();
     bottoni.forEach(b => b.setAttribute("aria-pressed", String((b.dataset.t === "1") === siti)));
@@ -365,7 +369,8 @@
   bottoni.forEach(b => b.addEventListener("click", () => { tocca(); verso(+b.dataset.t); }));
 
   riquadro.addEventListener("pointerdown", e => {
-    if (e.button) return;
+    /* sui reel risponde solo la freccia; col sito aperto tutto il riquadro, per tornare indietro */
+    if (e.button || (meta < .5 && !maniglia.contains(e.target))) return;
     tocca();
     cancelAnimationFrame(giro); giro = 0; vel = velP = 0; p = metaP;
     const r = riquadro.getBoundingClientRect();
@@ -413,19 +418,30 @@
       f.fine = f.piccolo && L < 720 ? f.piccolo : f.a;
       f.inizio = f.da === f.a ? f.fine : f.da;
       f.el.style.height = L / f.em(f.fine) * .7 + "px";
+      if (colDito) f.el.style.setProperty("--da", (f.em(f.fine) / f.em(f.inizio)).toFixed(4));
     }
   };
   const scorri = () => {
     for (const f of adatti) {
+      if (f.fatto && colDito) continue;
       const y = f.el.getBoundingClientRect().bottom;
       if (f.fatto && (y < -200 || y > innerHeight + 400)) continue;
-      const p = fermo.matches ? 1 : clamp((innerHeight * 1.02 - y) / (innerHeight * .5));
+      const p = fermo.matches || colDito ? 1 : clamp((innerHeight * 1.02 - y) / (innerHeight * .5));
       const s = lerp(f.inizio, f.fine, 1 - (1 - p) ** 2);
       f.span.style.fontStretch = s + "%";
       f.span.style.fontSize = f.L / f.em(s) + "px";
       f.fatto = true;
     }
   };
+
+  if (colDito && !fermo.matches) {
+    const occhio = new IntersectionObserver(voci => voci.forEach(v => {
+      if (!v.isIntersecting) return;
+      occhio.unobserve(v.target);
+      v.target.classList.add("visto");
+    }), { rootMargin: "0px 0px -14% 0px", threshold: .9 });
+    adatti.forEach(f => { f.el.classList.add("fit--dito"); occhio.observe(f.el); });
+  }
 
   /* ---------- 5. la barra prende il colore della sezione ---------- */
   const barra = $("#nav"), toni = $$("[data-tone]"), tema = $('meta[name="theme-color"]');
@@ -503,7 +519,7 @@
   }).join("")}</span>`;
 
   /* il ritratto: col mouse segue lo scorrimento, col dito sale una volta sola quando si vede */
-  const ritratto = $("#ritratto"), colDito = matchMedia("(hover:none) and (pointer:coarse)").matches;
+  const ritratto = $("#ritratto");
   if (colDito && !fermo.matches) {
     ritratto.classList.add("portrait--dito");
     new IntersectionObserver((voci, occhio) => {
@@ -600,19 +616,13 @@
     let w = 0;
     new ResizeObserver(([e]) => { if (e.contentRect.width !== w || !presa) { w = e.contentRect.width; tutto(); } }).observe(palco);
     parti();                                          /* la striscia entra scorrendo */
-    /* una dimostrazione all'arrivo: orizzontale, poi di nuovo verticale */
-    if (!fermo.matches && scrollY < 40) {
-      /* se la rete è lenta e la schermata non è ancora arrivata, si resta sui reel */
-      setTimeout(() => { if (!toccato && sito.firstElementChild.complete) verso(1); }, 1700);
-      setTimeout(() => { if (!toccato) verso(0); }, 4000);
-    }
-    /* finita la dimostrazione, la maniglia comincia a invitare */
-    setTimeout(() => { invita = true; riposa(); }, 4200);
-    /* poi le copertine avanzano da sole, anche col mouse sopra e anche ai lati del sito.
+    /* il sito si apre solo da "Siti" o dalla freccia: all'arrivo scorrono i reel e la freccia invita */
+    setTimeout(() => { invita = true; riposa(); }, 2400);
+    /* le copertine avanzano da sole, anche col mouse sopra e anche ai lati del sito.
        Dopo un clic o un trascinamento aspettano qualche secondo e ripartono */
     setInterval(() => {
       const ora = performance.now();
-      if (ora < 6500 || (toccato && ora - gesto < 3500)) return;
+      if (ora < 2200 || (toccato && ora - gesto < 3500)) return;
       if (presa || fermo.matches || document.hidden || scrollY > innerHeight * .3) return;
       if (Math.abs(meta - t) > .01 || (meta && !box?.spinge)) return;
       metaP = Math.round(metaP) + 1;
