@@ -502,7 +502,17 @@
     return `<i style="--largo:${Math.round(lerp(62, 125, k))}%;--k:${k.toFixed(2)}">${l === " " ? "&nbsp;" : esc(l)}</i>`;
   }).join("")}</span>`;
 
-  const ritratto = $("#ritratto");
+  /* il ritratto: col mouse segue lo scorrimento, col dito sale una volta sola quando si vede */
+  const ritratto = $("#ritratto"), colDito = matchMedia("(hover:none) and (pointer:coarse)").matches;
+  if (colDito && !fermo.matches) {
+    ritratto.classList.add("portrait--dito");
+    new IntersectionObserver((voci, occhio) => {
+      if (!voci.some(v => v.isIntersecting)) return;
+      occhio.disconnect();
+      const sali = () => ritratto.classList.add("visto");
+      $("img", ritratto).decode().then(sali, sali);    /* prima la foto è pronta, poi si muove */
+    }, { threshold: .3 }).observe(ritratto);
+  }
 
   /* nelle sezioni vanno i reel che si vedono; quelli rimasti lontani si tolgono */
   if (conVideo) {
@@ -563,6 +573,7 @@
       const q = clamp((H * .88 - r.top) / (r.height + H * .22)) * (accese.length + 5);
       accese.forEach((s, i) => { s.style.opacity = lerp(.16, 1, clamp((q - i) / 5)); });
     }
+    if (colDito) return;
     r = ritratto.getBoundingClientRect();
     if (r.top < H * 1.2 && r.bottom > -H) ritratto.style.setProperty("--q", 1 - (1 - clamp((H * .98 - r.top) / (H * .62))) ** 2);
   };
