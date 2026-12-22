@@ -135,6 +135,18 @@
   const palco = $("#palco"), riquadro = $("#riquadro"), misura = $("#misura"), nome = $("#nome"), sito = $("#sito");
   const parole = $$(".word", nome).map(el => ({ el }));
   const bottoni = $$(".switch button"), vai = $("#vai");
+  /* il selettore: una copia bianca sopra i due bottoni, ritagliata su quello attivo */
+  const velo = document.createElement("span");
+  velo.className = "switch__velo";
+  velo.setAttribute("aria-hidden", "true");
+  velo.innerHTML = bottoni.map(b => `<span>${b.innerHTML}</span>`).join("");
+  bottoni[0].parentElement.append(velo);
+  bottoni[0].parentElement.classList.add("switch--fluido");
+  /* "Guarda i reel / siti": cambia solo l'ultima parola, scorrendo */
+  vai.setAttribute("aria-label", "Guarda i reel");
+  vai.firstElementChild.innerHTML = `Guarda i <span class="hero__parola"><b>reel</b><b>siti</b></span>`;
+  const parola = $(".hero__parola", vai), [diReel, diSiti] = $$("b", parola);
+  let larghi = { reel: 0, siti: 0, bReel: 0, bSiti: 0 };
   const ALTE = .735;                                   /* altezza delle lettere, in em */
 
   sito.innerHTML = `<img fetchpriority="low" src="${esc(APERTURA.sito)}" alt="" draggable="false">`;
@@ -165,6 +177,11 @@
   const tocca = () => { toccato = true; gesto = performance.now(); };
 
   const prepara = () => {
+    const lungo = el => el.getBoundingClientRect().width;
+    /* il confine fra i due bottoni, portato sul pixel intero: da fermo il bordo è netto */
+    const v = velo.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    const confine = Math.round((v.left + lungo(bottoni[0])) * dpr) / dpr - v.left;
+    larghi = { reel: lungo(diReel), siti: lungo(diSiti), bReel: confine, bSiti: v.width - confine };
     const L = palco.clientWidth, A = palco.clientHeight, V = document.documentElement.clientWidth;
     const riga = getComputedStyle(nome).flexDirection === "row";
     const spazio = .17, interlinea = riga ? 0 : 12, stacco = riga ? Math.max(18, A * .042) : 20;
@@ -239,6 +256,17 @@
   riquadro.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") passa(true); });
   riquadro.addEventListener("pointerleave", () => passa(false));
 
+  /* selettore e scritta seguono il riquadro, anche mentre lo si trascina */
+  const comandi = () => {
+    const k = clamp(t);
+    velo.style.clipPath = `inset(-1px ${((1 - k) * (larghi.bSiti + 1) - 1).toFixed(2)}px -1px ${(k * (larghi.bReel + 1) - 1).toFixed(2)}px)`;
+    parola.style.width = lerp(larghi.reel, larghi.siti, k) + "px";
+    diReel.style.transform = `translateY(${(-100 * k).toFixed(2)}%)`;
+    diSiti.style.transform = `translateY(${(100 - 100 * k).toFixed(2)}%)`;
+    diReel.style.opacity = (1 - k).toFixed(3);
+    diSiti.style.opacity = k.toFixed(3);
+  };
+
   const disegna = () => {
     const s = clamp(lerp(125, box.stretto, t), 62, 125);
     box.corpi(s).forEach((c, i) => {
@@ -270,6 +298,7 @@
     riquadro.style.transform = `translate3d(${-w / 2}px,${(hs - h) / 2}px,0)`;
     sito.style.opacity = clamp((t - .15) / .45);
     freccia();
+    comandi();
     misura.textContent = t < .02 ? "9:16" : t > .98 ? "16:9" : `${Math.round(w)} × ${Math.round(h)}`;
   };
 
@@ -314,7 +343,7 @@
     rivedi();
     bottoni.forEach(b => b.setAttribute("aria-pressed", String((b.dataset.t === "1") === siti)));
     vai.href = siti ? "#siti" : "#reel";
-    vai.firstElementChild.textContent = siti ? "Guarda i siti" : "Guarda i reel";
+    vai.setAttribute("aria-label", siti ? "Guarda i siti" : "Guarda i reel");
   };
 
   const molla = ora => {

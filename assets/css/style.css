@@ -156,13 +156,20 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square}
   margin-bottom:-.166em;              /* appoggia la base delle lettere sul fondo */
 }
 
-.switch{display:flex;border:2px solid currentColor}
-.switch button{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 18px;font-weight:600;transition:background-color .2s,color .2s}
+.switch{position:relative;display:flex;border:2px solid currentColor}
+.switch button,.switch__velo span{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 18px;font-weight:600}
+.switch button{transition:background-color .2s,color .2s;-webkit-tap-highlight-color:transparent}
 .switch button[aria-pressed=true]{background:#fff;color:var(--blu)}
+/* il bianco che scorre da un formato all'altro: main.js ne sposta il ritaglio insieme al riquadro */
+.switch__velo{position:absolute;inset:0;display:flex;background:#fff;color:var(--blu);pointer-events:none;user-select:none;-webkit-user-select:none}
+.switch--fluido button[aria-pressed=true]{background:none;color:inherit}
 .switch button:not([aria-pressed=true]):hover{background:rgb(255 255 255/.16)}
 .hero__go{white-space:nowrap;display:flex;align-items:center;gap:8px;min-height:44px;text-decoration:none;font-weight:600}
-.hero__go svg{width:22px;height:22px;transition:transform .3s var(--ease)}
-.hero__go:hover svg{transform:translateY(4px)}
+.hero__go svg{width:22px;height:22px;transition:translate .45s var(--ease)}
+/* "translate" si somma all'animazione, che usa "transform": così col mouse non c'è stacco */
+@media (hover:hover) and (pointer:fine){.hero__go:hover svg{translate:0 4px}}
+.hero__parola{display:inline-grid;clip-path:inset(0 -6px)}
+.hero__parola b{grid-area:1/1;justify-self:start;font-weight:inherit}
 
 /* ---------- capitoli ---------- */
 .chapter{padding:var(--sezione) var(--g);overflow:clip}
@@ -331,6 +338,9 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square}
   .hero__intro>*,.hero__side>*{animation:affiora .8s var(--ease) both .35s}
   .hero__intro>:last-child,.hero__side>:last-child{animation-delay:.47s}
   @keyframes affiora{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  /* la freccetta di "Guarda i reel" accompagna verso il basso, poi riposa */
+  .hero__go svg{animation:accompagna 2.8s ease-in-out 2.4s infinite}
+  @keyframes accompagna{0%,64%,100%{transform:none}28%{transform:translateY(6px)}}
 
   /* testi */
   .anima .entra{opacity:0;transform:translateY(38px);transition:opacity .7s linear,transform 1s var(--ease)}
@@ -410,7 +420,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square}
   .nav__links{display:none}
   .nav__open{display:block}
   .hero__role{display:none}
-  .switch button{padding:0 14px}
+  .switch button,.switch__velo span{padding:0 14px}
   .chapter{padding-top:72px}#siti{padding-top:clamp(96px,28vw,160px)}
   .chapter__text,.site__info,.client--parete .client__head,.legal section{grid-template-columns:minmax(0,1fr)}
 
