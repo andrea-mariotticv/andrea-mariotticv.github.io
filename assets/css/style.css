@@ -389,14 +389,33 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square}
   .fit--dito>span{transform-origin:0 calc(100% - .166em);transform:scaleY(var(--da,1))}
   .fit--dito.visto>span{transform:none;transition:transform 1.1s var(--ease)}
 
+  /* il riquadro verde dietro la foto cambia formato in continuazione, come se qualcuno lo tirasse dagli angoli.
+     Sono tinte piatte che main.js scala e sposta: la foto non viene mai toccata */
+  .portrait--gioco .portrait__box,.portrait__sopra{position:absolute;inset:-35% -40px -12px;height:auto;overflow:hidden;background:none}
+  .portrait__sopra{pointer-events:none}
+  .portrait--gioco .portrait__clip{clip-path:inset(-30% -20% 0)}
+  .gioco{position:absolute;inset:calc((100% - 12px)*35/135) 40px 12px;transform:translateY(calc((1 - var(--q))*78%))}
+  .gioco i,.gioco u{position:absolute;transform-origin:50% 100%}
+  .gioco__bordo{inset:-3px;background:var(--nero)}
+  .gioco__verde{inset:1px;background:var(--menta)}
+  /* sul quadrato piccolo la foto si ritaglia ai lati: due fasce del colore dello sfondo si chiudono fino al bordo,
+     e i lati neri passano davanti. La foto sotto resta sempre intera e ferma */
+  .portrait__taglio{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  .portrait__taglio i{position:absolute;top:0;bottom:0;background:var(--bg)}
+  .portrait__taglio i:first-child{left:0;transform:translateX(-100%)}.portrait__taglio i:last-child{right:0;transform:translateX(100%)}
+  .gioco u{top:-3px;bottom:-3px;width:4px;background:var(--nero);opacity:0}
+  .gioco u:first-of-type{left:-3px}.gioco u:last-of-type{right:-3px}
+  .gioco b{position:absolute;width:14px;height:14px;background:var(--nero)}
+  .gioco b:nth-of-type(odd){left:-7px}.gioco b:nth-of-type(even){right:-7px}
+  .gioco b:nth-of-type(-n+2){top:-7px}.gioco b:nth-of-type(n+3){bottom:-7px}
+
   /* sui telefoni il ritratto sale una volta sola, con un'animazione che non dipende dallo scorrimento:
      seguirlo passo passo, su Safari, lo faceva andare a scatti */
-  .portrait--dito .portrait__box{inset:-12px;height:auto;overflow:hidden;background:none}
-  .portrait--dito .portrait__box .sel{inset:9px;background:var(--menta);transform:translateY(78%)}
-  .portrait--dito .portrait__clip{inset:-30% 0 0;clip-path:none;overflow:hidden}
+  .portrait--dito .gioco{transform:translateY(78%)}
+  .portrait--dito .portrait__clip{inset:-30% -20% 0;clip-path:none;overflow:hidden}
   .portrait--dito .portrait__clip img{height:calc(100%*124/130);transform:translate(-50%,38%)}
-  .portrait--dito :is(.sel,img){transition:transform 1.1s var(--ease)}
-  .portrait--dito.visto .portrait__box .sel{transform:none}
+  .portrait--dito :is(.gioco,img){transition:transform 1.1s var(--ease)}
+  .portrait--dito.visto .gioco{transform:none}
   .portrait--dito.visto .portrait__clip img{transform:translate(-50%,0)}
 
   /* menu */
