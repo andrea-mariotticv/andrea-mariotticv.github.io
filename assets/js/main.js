@@ -1,958 +1,524 @@
 /* =========================================================
-   ANDREA MARIOTTI — logica del sito
-   (non serve modificare questo file: i contenuti stanno in data.js)
+   Comportamento del sito. I contenuti stanno in data.js.
    ========================================================= */
-(function () {
+(() => {
   "use strict";
 
-  const $  = (s, c = document) => c.querySelector(s);
-  const $$ = (s, c = document) => [...c.querySelectorAll(s)];
-  const esc = (s = "") => String(s).replace(/[&<>"']/g, m =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  const $  = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (n, a = 0, b = 1) => Math.min(b, Math.max(a, n));
+  const fermo = matchMedia("(prefers-reduced-motion: reduce)");
 
-  /* ---------- ICONE ---------- */
-  const ICON = {
-    play:      '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
-    eye:       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>',
-    heart:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-9.4A4.1 4.1 0 0 1 12 7.8a4.1 4.1 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20Z"/></svg>',
-    arrow:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>'
+  /* ---------- 0. video ----------
+     Prima si apre la pagina, poi i video arrivano uno alla volta e solo dove si sta guardando.
+     Con "riduci movimento" o con il risparmio dati restano le immagini. */
+  const conVideo = !fermo.matches && !navigator.connection?.saveData;
+  const telefono = matchMedia("(max-width:700px)").matches;
+  const fonte = (src, tipo) => `<source src="${esc(src)}" type='${tipo}'>`;
+  /* la copia .av1.mp4 pesa meno; la .mp4 è per i browser che non la leggono */
+  const fonti = (src, livello) => fonte(src.replace(/\.mp4$/, ".av1.mp4"), `video/mp4; codecs="av01.0.${livello}M.08"`) + fonte(src, "video/mp4");
+  const fontiReel = src => fonti(src, "05");
+  const fontiSito = src => fonti(telefono ? src.replace(/\.mp4$/, "-piccolo.mp4") : src, "09");
+
+  let avviati = false, inCarico = false;
+  const dopo = [];                                     /* chi vuole sapere quando si può caricare il prossimo */
+  const avanti = () => { if (avviati) dopo.forEach(f => f()); };
+  /* el.reel = il file, el.vai = deve andare adesso, el.film = il video, se c'è */
+  const carica = async el => {
+    inCarico = true;
+    const v = el.film = document.createElement("video");
+    v.muted = v.loop = v.playsInline = v.disablePictureInPicture = true;
+    v.preload = "auto";
+    v.tabIndex = -1;
+    v.setAttribute("aria-hidden", "true");
+    v.addEventListener("playing", () => el.classList.add("va"), { once: true });
+    v.innerHTML = fontiReel(el.reel);
+    el.append(v);
+    if (el.vai) v.play().catch(() => {});
+    await new Promise(ok => { ["canplay", "suspend"].forEach(e => v.addEventListener(e, ok, { once: true })); setTimeout(ok, 5000); });
+    inCarico = false;
+    avanti();
+  };
+  const togli = el => {
+    el.classList.remove("va");
+    el.film.replaceChildren();
+    el.film.load();
+    el.film.remove();
+    el.film = null;
+  };
+  if (conVideo) {
+    const via = () => setTimeout(() => { avviati = true; avanti(); }, 250);
+    document.readyState === "complete" ? via() : addEventListener("load", via, { once: true });
+  }
+
+  const icona = id => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
+
+  /* ---------- 1. sezioni dai dati ---------- */
+  const copertina = c => {
+    const tipo = c.formato === "post" ? "Post" : "Reel";
+    return `
+      <a class="cover cover--${c.formato === "post" ? "post" : "reel"}" href="${esc(c.link)}" target="_blank" rel="noopener">
+        <span class="cover__img">
+          <span class="cover__foto"${c.video ? ` data-reel="${esc(c.video)}"` : ""}><img src="${esc(c.img)}" alt="" loading="lazy" decoding="async"></span>
+          <span class="sel"></span>
+          <span class="cover__open">Apri ${icona("fuori")}</span>
+        </span>
+        <span class="cover__cap">${esc(c.titolo)}<small>${tipo}</small></span>
+      </a>`;
   };
 
-  const BLOB_CLASSES = ["blob--cyan", "blob--green", "blob--blue", "blob--teal"];
-
-  /* ---------- immagini con fallback elegante ---------- */
-  function imgWithFallback(src, alt, fallbackHTML) {
-    const wrap = document.createElement("div");
-    wrap.innerHTML = fallbackHTML;
-    if (!src) return wrap.innerHTML;
-    return `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async" data-fallback>` + fallbackHTML;
-  }
-  function wireFallbacks(root) {
-    $$("img[data-fallback]", root).forEach(img => {
-      img.addEventListener("error", () => { img.remove(); }, { once: true });
-      img.addEventListener("load", () => {
-        const fb = img.parentElement && img.parentElement.querySelector(".reel__fb,.work__fb");
-        if (fb) fb.remove();
-      }, { once: true });
-    });
-  }
-
-  /* ---------- 1. CONTENUTI SOCIAL ---------- */
-  function renderContenuti() {
-    const grid = $("#reelsGrid");
-    if (!grid || typeof CONTENUTI === "undefined") return;
-
-    grid.innerHTML = CONTENUTI.map((c, i) => {
-      const blob = BLOB_CLASSES[i % BLOB_CLASSES.length];
-      const fb = `<div class="reel__fb"><div class="blob blob--soft ${blob}" style="width:78%;aspect-ratio:1;position:absolute;inset:0;margin:auto"></div><span>${esc(c.categoria || "reel")}</span></div>`;
-      const stats = [
-        c.views ? `<span>${ICON.eye}${esc(c.views)}</span>` : "",
-        c.likes ? `<span>${ICON.heart}${esc(c.likes)}</span>` : ""
-      ].join("");
-
-      /* i post sono 4:5: stanno dentro la card senza essere tagliati,
-         con la stessa immagine sfocata a riempire lo sfondo */
-      const isPost = (c.formato || c.categoria) === "post";
-      const bg = isPost && c.img
-        ? `<i class="reel__bg" style="background-image:url('${esc(c.img)}')"></i>` : "";
-
-      return `
-      <a class="reel reveal${isPost ? " reel--post" : ""}" data-d="${i % 4}" data-cat="${esc(c.categoria || "reel")}"
-         href="${esc(c.link || "#")}" ${c.link && c.link !== "#" ? 'target="_blank" rel="noopener"' : ""}
-         aria-label="${esc(c.titolo)}">
-        <div class="reel__media">${bg}${imgWithFallback(c.img, c.titolo, fb)}</div>
-        <div class="reel__top">
-          <span class="chip">${isPost ? "Post" : "Reel"}</span>
+  const LAYOUT = ["mosaico", "fila", "parete"];
+  $("#clienti").innerHTML = CLIENTI.map(k => {
+    const lista = CONTENUTI.filter(c => c.cliente === k.nome).sort((a, b) => (a.priorita || 9) - (b.priorita || 9));
+    if (!lista.length) return "";
+    const layout = LAYOUT.includes(k.layout) ? k.layout : "parete";
+    const riga = l => l.length ? `<div class="wall" style="--n:${Math.min(6, l.length)}">${l.map(copertina).join("")}</div>` : "";
+    const media = layout === "parete"
+      ? riga(lista.filter(c => c.formato !== "post")) + riga(lista.filter(c => c.formato === "post"))
+      : lista.map(copertina).join("");
+    return `
+      <section class="client client--${layout} tone" data-tone style="--bg:${esc(k.sfondo)};--fg:${esc(k.testo)}">
+        <div class="client__head">
+          <h3 class="client__name">${esc(k.titolo)}</h3>
+          <p class="client__text lead">${esc(k.descrizione)}</p>
         </div>
-        ${isPost ? "" : `<span class="reel__play" aria-hidden="true">${ICON.play}</span>`}
-        <div class="reel__info">
-          <p class="reel__title">${esc(c.titolo)}</p>
-          ${stats ? `<div class="reel__stats">${stats}</div>` : ""}
+        <div class="client__media" style="--n:${lista.length}">${media}</div>
+      </section>`;
+  }).join("");
+
+  const STATO = { "online": "Online", "coming soon": "Coming Soon", "in corso": "In corso", "archiviato": "Archiviato" };
+  const filmato = (video, poster) => `<video poster="${esc(poster)}" muted loop playsinline disablepictureinpicture preload="none" tabindex="-1" aria-hidden="true">${fontiSito(video)}</video>`;
+  /* il video sta sopra la schermata: se non parte, o con "riduci movimento", resta la schermata */
+  const schermo = (img, video, alt) => `<img src="${esc(img)}" alt="${esc(alt)}" loading="lazy" decoding="async">${video && conVideo ? filmato(video, img) : ""}`;
+  $("#listaSiti").innerHTML = SITI.map(s => `
+    <article class="site tone" data-tone style="--bg:#0C0D12;--fg:#FFFFFF">
+      <a class="site__view" href="${esc(s.link)}" target="_blank" rel="noopener" aria-label="Visita ${esc(s.titolo)}">
+        <span class="site__desk">${schermo(s.img, s.video, "Schermata del sito " + s.titolo)}</span>
+        ${s.mobile ? `<span class="site__phone">${schermo(s.mobile, s.videoMobile, "")}</span>` : ""}
+      </a>
+      <div class="site__info">
+        <div>
+          <h3 class="site__name">${esc(s.titolo)}</h3>
+          <p class="site__meta">${esc(s.anno ? `${s.anno}, ${(STATO[s.stato] || s.stato).toLowerCase()}` : STATO[s.stato] || s.stato)}</p>
         </div>
-      </a>`;
-    }).join("");
-
-    wireFallbacks(grid);
-    initFilters(grid);
-    initIncastro(grid);
-  }
-
-  /* Ogni card occupa tante righe da 1px quanto e' alta (piu' il distacco):
-     cosi' la griglia incastra reel 9:16 e post 4:5 senza lasciare buchi.
-     Vale anche sul telefono, dove i contenuti stanno tre per riga. Se un
-     giorno non fossero piu' in griglia, le card tornano normali da sole. */
-  function initIncastro(grid) {
-    const calcola = () => {
-      const cards = $$(".reel", grid);
-      if (getComputedStyle(grid).display !== "grid") {
-        cards.forEach(c => { c.style.gridRowEnd = ""; });
-        return;
-      }
-      const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
-      cards.forEach(c => { c.style.gridRowEnd = ""; });
-      cards.forEach(c => {
-        const h = c.getBoundingClientRect().height;
-        if (h > 0) c.style.gridRowEnd = "span " + Math.round(h + gap);
-      });
-    };
-    calcola();
-    requestAnimationFrame(calcola);
-    window.addEventListener("resize", () => {
-      clearTimeout(initIncastro._t);
-      initIncastro._t = setTimeout(calcola, 150);
-    }, { passive: true });
-    grid.addEventListener("ricalcola", calcola);
-  }
-
-  function initFilters(grid) {
-    const bar = $("#reelFilters");
-    if (!bar) return;
-    const cats = [...new Set(CONTENUTI.map(c => (c.categoria || "reel").toLowerCase()))];
-    const label = { reel: "Reel", post: "Post" };
-
-    bar.innerHTML = [`<button class="filter is-active" data-f="all">Tutti</button>`]
-      .concat(cats.map(c => `<button class="filter" data-f="${esc(c)}">${esc(label[c] || c)}</button>`))
-      .join("");
-
-    bar.addEventListener("click", e => {
-      const btn = e.target.closest(".filter");
-      if (!btn) return;
-      $$(".filter", bar).forEach(b => b.classList.toggle("is-active", b === btn));
-      const f = btn.dataset.f;
-      $$(".reel", grid).forEach(card => {
-        const show = f === "all" || card.dataset.cat.toLowerCase() === f;
-        card.classList.toggle("is-hidden", !show);
-      });
-      grid.dispatchEvent(new Event("ricalcola"));
-    });
-  }
-
-  /* ---------- 2. SITI WEB ---------- */
-  function renderSiti() {
-    const grid = $("#worksGrid");
-    if (!grid || typeof SITI === "undefined") return;
-
-    grid.innerHTML = SITI.map((s, i) => {
-      const blob = BLOB_CLASSES[i % BLOB_CLASSES.length];
-      const fb = `<div class="work__fb"><div class="blob blob--soft ${blob}" style="width:60%;aspect-ratio:1;position:absolute;inset:0;margin:auto"></div><span>${esc(s.titolo)}</span></div>`;
-      const live = s.link && s.link !== "#";
-      return `
-      <article class="work reveal ${s.wide ? "work--wide" : ""}" data-d="${i % 4}">
-        <div class="work__shot">
-          <div class="browser"><i></i><i></i><i></i><u>${esc(s.url || "")}</u></div>
-          <div class="work__img">${imgWithFallback(s.img, "Anteprima del sito " + s.titolo, fb)}</div>
+        <div>
+          <p class="lead">${esc(s.descrizione)}</p>
+          <a class="btn" href="${esc(s.link)}" target="_blank" rel="noopener">Visita ${esc(s.url)}${icona("fuori")}</a>
         </div>
-        ${s.stato ? `<span class="work__status">${s.stato.toLowerCase() === "online" ? '<i class="dot" style="width:6px;height:6px"></i>' : ""}${esc(s.stato)}</span>` : ""}
-        <div class="work__body">
-          <div class="work__row">
-            <h3 class="work__title">${esc(s.titolo)}</h3>
-            <span class="work__year">${esc(s.anno || "")}</span>
-          </div>
-          <p class="work__desc">${esc(s.descrizione)}</p>
-          ${(s.tags && s.tags.length) ? `<div class="work__tags">${s.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}
-          <a class="work__link" href="${esc(s.link || "#")}" ${live ? 'target="_blank" rel="noopener"' : 'aria-disabled="true"'}>
-            ${live ? "Visita il sito" : "Presto online"} ${ICON.arrow}
-          </a>
-        </div>
-      </article>`;
-    }).join("");
+      </div>
+    </article>`).join("");
 
-    wireFallbacks(grid);
-  }
-
-  const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const CAN_HOVER = window.matchMedia("(hover:hover)").matches;
-
-  /* ---------- 2b. NOME IN HERO: una lettera alla volta ---------- */
-  /* quanti pezzi per lettera: abbastanza per leggere la rottura, non tanti
-     da far faticare il telefono */
-  const COCCI = 6;
-
-  /* Spacca una lettera in COCCI pezzi che combaciano fra loro: i tagli
-     partono tutti dallo stesso punto dentro la lettera e arrivano al bordo,
-     come un vetro che si rompe. Ogni pezzo e' una copia della lettera
-     ritagliata, con la sua direzione di volo, la sua rotazione e il suo
-     ritardo. I numeri sono casuali ma sempre gli stessi, cosi' la rottura
-     e' identica a ogni visita e non sembra un difetto. */
-  function spaccaLettera(outer, ch, idx) {
-    let seme = (idx * 7919 + ch.charCodeAt(0) * 40503) % 2147483647 || 7;
-    const caso = () => { seme = (seme * 48271) % 2147483647; return seme / 2147483647; };
-
-    const cx = 36 + caso() * 28;               /* centro della rottura, in % */
-    const cy = 34 + caso() * 32;
-    const giro = Math.PI * 2, passo = giro / COCCI;
-
-    /* un taglio per ogni pezzo: sbilanciati, ma senza accavallarsi */
-    const ang = [];
-    for (let k = 0; k < COCCI; k++) ang.push((k + 0.5) * passo + (caso() - 0.5) * passo * 0.6);
-
-    /* dove il taglio incontra il bordo della lettera */
-    const bordo = a => {
-      const dx = Math.cos(a), dy = Math.sin(a);
-      let t = Infinity;
-      if (dx > 1e-6) t = Math.min(t, (100 - cx) / dx);
-      if (dx < -1e-6) t = Math.min(t, -cx / dx);
-      if (dy > 1e-6) t = Math.min(t, (100 - cy) / dy);
-      if (dy < -1e-6) t = Math.min(t, -cy / dy);
-      return [cx + dx * t, cy + dy * t];
+  /* ---------- 2. misurare il carattere ----------
+     larghezza(testo, peso) dà una funzione: allargamento % → larghezza in em */
+  const metro = document.createElement("span");
+  metro.setAttribute("aria-hidden", "true");
+  metro.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;font-size:200px;line-height:1;pointer-events:none";
+  const larghezza = (testo, stile) => {
+    metro.textContent = testo;
+    metro.style.fontWeight = stile.fontWeight;
+    metro.style.letterSpacing = parseFloat(stile.letterSpacing) / parseFloat(stile.fontSize) + "em";
+    const punti = [];
+    for (let i = 0; i <= 9; i++) {
+      metro.style.fontStretch = 62 + 7 * i + "%";
+      punti.push(metro.getBoundingClientRect().width / 200);
+    }
+    return s => {
+      const x = clamp((s - 62) / 7, 0, 9), i = Math.min(8, Math.floor(x));
+      return lerp(punti[i], punti[i + 1], x - i);
     };
-    /* i quattro spigoli vanno dati al pezzo che li contiene, altrimenti
-       restano fuori e la lettera non si ricompone */
-    const spigoli = [[0, 0], [100, 0], [100, 100], [0, 100]].map(p => ({
-      p: p, a: Math.atan2(p[1] - cy, p[0] - cx)
-    }));
+  };
 
-    for (let k = 0; k < COCCI; k++) {
-      const a0 = ang[k];
-      const a1 = k === COCCI - 1 ? ang[0] + giro : ang[k + 1];
-      const dentro = spigoli.map(s => {
-        let a = s.a;
-        while (a < a0) a += giro;
-        return { a: a, p: s.p };
-      }).filter(s => s.a < a1).sort((m, n) => m.a - n.a);
+  /* ---------- 3. apertura: la striscia di lavori e il riquadro che cambia formato ----------
+     t = formato (0 verticale, 1 orizzontale), p = quale copertina sta al centro */
+  const palco = $("#palco"), riquadro = $("#riquadro"), misura = $("#misura"), nome = $("#nome"), sito = $("#sito");
+  const parole = $$(".word", nome).map(el => ({ el }));
+  const bottoni = $$(".switch button"), vai = $("#vai");
+  const ALTE = .735;                                   /* altezza delle lettere, in em */
 
-      const pts = [[cx, cy], bordo(a0)]
-        .concat(dentro.map(s => s.p), [bordo(a1)]);
+  sito.innerHTML = `<img fetchpriority="low" src="${esc(APERTURA.sito)}" alt="" draggable="false">`;
+  /* all'apertura le più importanti sono quelle in vista: la prima al centro, le altre
+     una a destra e una a sinistra; quelle che seguono entrano da destra, in ordine */
+  const lati = telefono ? 1 : 2, destra = [], sinistra = [];
+  APERTURA.reel.forEach((r, i) => (i && i <= lati * 2 && i % 2 === 0 ? sinistra.unshift(r) : destra.push(r)));
+  const giostra = [...destra, ...sinistra];
+  const copertine = [...giostra, ...giostra].map(({ img, video }, i) => {
+    const el = document.createElement("div");
+    el.className = "strip__item";
+    /* prima le copertine che si vedono subito, poi le altre */
+    const n = giostra.length, k = i % n, peso = k === 0 ? "high" : Math.min(k, n - k) > 2 ? "low" : "auto";
+    el.innerHTML = `<img fetchpriority="${peso}" src="${esc(img)}" alt="" decoding="async" draggable="false">`;
+    el.reel = video;
+    el.fuori = true;
+    el.addEventListener("click", () => { tocca(); metaP = Math.round(p + distanza(i) + scia()); verso(0); });
+    $("#striscia").append(el);
+    return el;
+  });
+  const N = copertine.length;
+  /* scendendo, la striscia scorre di lato */
+  const scia = () => (fermo.matches ? 0 : clamp(scrollY / innerHeight, 0, 1.2) * 1.1);
+  const distanza = i => { const d = (((i - p - scia()) % N) + N) % N; return d > N / 2 ? d - N : d; };
 
-      /* direzione: ogni pezzo scappa dalla parte sua, con una spinta verso
-         l'alto come tutto il resto della hero */
-      let mx = 0, my = 0;
-      pts.forEach(p => { mx += p[0]; my += p[1]; });
-      mx = mx / pts.length - 50; my = my / pts.length - 50;
-      const l0 = Math.hypot(mx, my) || 1;
-      const vx = (mx / l0) * 1.35 + (caso() - 0.5) * 0.5;
-      const vy = (my / l0) - 1.05 + (caso() - 0.5) * 0.5;
-      const l1 = Math.hypot(vx, vy) || 1;
-      /* quanta strada fa: in altezze di lettera, cosi' sul telefono i pezzi
-         restano vicini alla scritta invece di schizzare fuori schermo */
-      const via = 0.42 + caso() * 1.15;
-      /* i pezzi non partono tutti insieme: una lettera dopo l'altra */
-      const dl = Math.min(0.46, idx * 0.025 + caso() * 0.16);
+  let t = 0, meta = 0, vel = 0, p = fermo.matches ? 0 : -3, metaP = 0, velP = 0;
+  let giro = 0, prima = 0, box = null, presa = null, toccato = false, gesto = 0;
+  const tocca = () => { toccato = true; gesto = performance.now(); };
 
-      const el = document.createElement("span");
-      el.className = "coccio";
-      el.setAttribute("aria-hidden", "true");
-      const copia = document.createElement("span");
-      copia.className = "char__in";
-      copia.textContent = ch;
-      el.appendChild(copia);
+  const prepara = () => {
+    const L = palco.clientWidth, A = palco.clientHeight, V = document.documentElement.clientWidth;
+    const riga = getComputedStyle(nome).flexDirection === "row";
+    const spazio = .17, interlinea = riga ? 0 : 12, stacco = riga ? Math.max(18, A * .042) : 20;
+    const corpi = s => riga
+      ? parole.map(() => L / (parole[0].em(s) + parole[1].em(s) + spazio))
+      : parole.map(w => L / w.em(s));
+    const alto = s => (riga ? corpi(s)[0] * ALTE : corpi(s).reduce((n, c) => n + c * ALTE, interlinea));
+    const resta = s => A - alto(s) - stacco;
+    /* sugli schermi bassi il nome si stringe meno, così i lavori restano grandi */
+    let stretto = 62;
+    while (stretto < 125 && resta(stretto) < A * .5) stretto += 3;
+    const h0 = resta(125), hs1 = resta(stretto), h1 = Math.min(hs1, L * 9 / 16);
+    box = {
+      V, corpi, stretto, hs0: h0, hs1, h0, h1, w0: h0 * 9 / 16, w1: h1 * 16 / 9,
+      spinge: h1 > hs1 - 1,                            /* c'è posto: il riquadro spinge le altre ai lati */
+      gap: clamp(L * .011, 8, 20), interlinea
+    };
+  };
 
-      el.style.clipPath = "polygon(" +
-        pts.map(p => p[0].toFixed(1) + "% " + p[1].toFixed(1) + "%").join(",") + ")";
-      el.style.setProperty("--dx", ((vx / l1) * via).toFixed(3));
-      el.style.setProperty("--dy", ((vy / l1) * via).toFixed(3));
-      el.style.setProperty("--dz", ((caso() * 2 - 1) * 150).toFixed(0));
-      el.style.setProperty("--rx", (caso() * 2 - 1).toFixed(2));
-      el.style.setProperty("--ry", (caso() * 2 - 1).toFixed(2));
-      el.style.setProperty("--rt", ((caso() * 2 - 1) * 190).toFixed(0));
-      el.style.setProperty("--dl", dl.toFixed(3));
-      el.style.setProperty("--k", (1 / (1 - dl)).toFixed(3));
-      outer.appendChild(el);
-    }
-  }
-
-  function initHeroName() {
-    const h1 = $("#heroName");
-    if (!h1) return;
-    if (REDUCED) { h1.classList.add("is-ready"); return; }
-
-    let i = 0;
-    $$(".hero__line", h1).forEach(line => {
-      const text = line.textContent.trim();
-      line.textContent = "";
-      [...text].forEach(ch => {
-        const outer = document.createElement("span");
-        if (ch === " ") {
-          outer.className = "char char--space";
-          outer.innerHTML = "&nbsp;";
-        } else {
-          outer.className = "char";
-          const inner = document.createElement("span");
-          inner.className = "char__in";
-          inner.textContent = ch;
-          outer.appendChild(inner);
-          spaccaLettera(outer, ch, i);
-        }
-        outer.style.setProperty("--i", i++);
-        line.appendChild(outer);
-      });
-    });
-    requestAnimationFrame(() => h1.classList.add("is-ready"));
-    /* se la pagina si apre in secondo piano i frame non arrivano e le lettere
-       resterebbero invisibili: dopo mezzo secondo le accendo comunque */
-    setTimeout(() => h1.classList.add("is-ready"), 500);
-  }
-
-  /* ---------- 2c. HERO: sequenza 3D a scorrimento ---------- */
-  /* Il nome resta fermo al centro mentre palline, preview dei contenuti e
-     parole chiave salgono verso l'alto a profondita' diverse.            */
-
-  const HERO_WORDS = ["Web Design", "Reel", "Social Media", "UI / UX", "Content Creation", "Branding"];
-  const WORD_STYLE = ["fill", "out", "grad", "out", "fill", "out"];
-  const WORD_SIZE  = [54, 76, 46, 66, 42, 60];
-  /* Su mobile il titolo e' alto circa 64px: le parole devono leggersi bene
-     ma restare sotto, con la prima ("Web Design") un gradino piu' bassa
-     delle altre, cosi' la gerarchia si vede. */
-  const WORD_SIZE_SM = [44, 60, 50, 56, 48, 54];
-
-  /* x = % della larghezza dal centro · z = profondita' · st = quando entra
-     m = 1 → resta anche su schermi piccoli
-
-     Le palline possono sovrapporsi: danno profondita'.
-     Preview e parole no. Girano su quattro corsie (-41 -25 +27 +42):
-     due elementi vicini nel tempo stanno sempre da lati opposti, e due
-     elementi dallo stesso lato distano almeno 0.12 di progresso, cioe'
-     mezzo schermo in verticale. Su mobile ne resta circa la meta',
-     sempre a lati alterni, e le corsie si stringono.
-     Tutte hanno z negativo: passano dietro al nome, mai davanti.        */
-  const HERO_LAYOUT = [
-    /* --- palline --- */
-    { k: "ball", c: "teal",   s: 190, x: -36, z: -520, zt: 300, st: -0.30, m: 1 },
-    { k: "ball", c: "blue",   s: 150, x:  40, z: -400, zt: 260, st: -0.14, m: 1 },
-    { k: "ball", c: "amber",  s:  44, x: -47, z:  130, zt: 180, st: -0.08, m: 1, g: 1 },
-    { k: "ball", c: "lime",   s:  52, x:  47, z:   70, zt: 160, st: -0.05, m: 1, g: 1 },
-    { k: "ball", c: "cyan",   s: 220, x: -10, z: -620, zt: 320, st:  0.03, m: 1 },
-    { k: "ball", c: "green",  s:  74, x:  18, z: -250, zt: 220, st:  0.10, m: 0 },
-    { k: "ball", c: "orange", s: 130, x:  33, z: -470, zt: 280, st:  0.17, m: 0 },
-    { k: "ball", c: "amber",  s: 112, x: -43, z: -360, zt: 250, st:  0.22, m: 1 },
-    { k: "ball", c: "teal",   s:  58, x: -20, z: -200, zt: 190, st:  0.28, m: 1, g: 1 },
-    { k: "ball", c: "cyan",   s:  38, x:  46, z:  150, zt: 170, st:  0.34, m: 1, g: 1 },
-    { k: "ball", c: "lime",   s: 200, x:   8, z: -580, zt: 300, st:  0.40, m: 1 },
-    { k: "ball", c: "orange", s: 164, x: -33, z: -500, zt: 290, st:  0.46, m: 1 },
-    { k: "ball", c: "blue",   s:  96, x:  24, z: -330, zt: 230, st:  0.52, m: 0 },
-    { k: "ball", c: "green",  s: 128, x: -14, z: -560, zt: 300, st:  0.58, m: 1 },
-    { k: "ball", c: "cyan",   s:  66, x:  38, z: -230, zt: 200, st:  0.63, m: 0 },
-    { k: "ball", c: "teal",   s:  46, x: -46, z:  110, zt: 170, st:  0.68, m: 1, g: 1 },
-
-    /* --- anteprime dei contenuti e parole chiave, a corsie alterne --- */
-    { k: "card", i: 0, x:  42, z: -300, zt: 240, st: -0.30, m: 1 },
-    { k: "word", w: 0, x: -25, z: -170, zt: 190, st: -0.24, m: 1 },
-    { k: "card", i: 1, x:  27, z: -380, zt: 250, st: -0.18, m: 0 },
-    { k: "word", w: 1, x: -41, z: -230, zt: 210, st: -0.12, m: 0 },
-    { k: "card", i: 2, x:  42, z: -220, zt: 220, st: -0.06, m: 1 },
-    { k: "card", i: 3, x: -25, z: -430, zt: 260, st:  0.00, m: 1 },
-    { k: "word", w: 2, x:  27, z: -150, zt: 170, st:  0.06, m: 0 },
-    { k: "card", i: 4, x: -41, z: -340, zt: 240, st:  0.12, m: 0 },
-    { k: "card", i: 5, x:  42, z: -260, zt: 230, st:  0.18, m: 1 },
-    { k: "word", w: 3, x: -25, z: -400, zt: 250, st:  0.24, m: 1 },
-    { k: "card", i: 6, x:  27, z: -350, zt: 240, st:  0.30, m: 0 },
-    { k: "card", i: 7, x: -41, z: -240, zt: 220, st:  0.36, m: 1 },
-    { k: "word", w: 4, x:  42, z: -180, zt: 190, st:  0.42, m: 1 },
-    { k: "card", i: 8, x: -25, z: -320, zt: 240, st:  0.54, m: 1 },
-    { k: "card", i: 9, x:  27, z: -430, zt: 260, st:  0.54, m: 0 },
-    { k: "word", w: 5, x: -41, z: -140, zt: 170, st:  0.60, m: 0 }
-  ];
-
-  /* Le preview arrivano dai contenuti veri: appena metti un'immagine in
-     data.js compare qui dentro, altrimenti resta un segnaposto sfumato. */
-  function heroCards() {
-    const out = [];
-    if (typeof CONTENUTI !== "undefined") {
-      /* prima i contenuti che hanno davvero una copertina */
-      const conImg = CONTENUTI.filter(c => c.img);
-      /* L'ordine e' quello di data.js, cioe' la tua priorita': i primi della
-         lista sono i primi che entrano in scena. Prima qui c'era un giro fra
-         i clienti per non mostrarne uno solo, ma scavalcava la priorita':
-         adesso il mescolamento lo fai tu scegliendo l'ordine della lista. */
-      const reel = conImg.filter(c => (c.formato || c.categoria) !== "post");
-      const post = conImg.filter(c => (c.formato || c.categoria) === "post");
-      /* alterna reel e post cosi' la hero mostra un po' di tutto */
-      [reel[0], post[0], reel[1], reel[2], post[1], reel[3],
-       post[2], reel[4], reel[5], post[3], reel[6], post[4]].forEach(c => {
-        if (c) out.push({
-          type: (c.formato || c.categoria) === "post" ? "post" : "reel",
-          img: c.img, label: c.titolo
-        });
-      });
-    }
-    if (typeof SITI !== "undefined") {
-      SITI.filter(s2 => s2.img).slice(0, 2).forEach(s2 => out.push({
-        type: "web", img: s2.img, label: s2.titolo
-      }));
-    }
-    return out;
-  }
-
-  function buildField(field, small) {
-    const cards = heroCards();
-    const scale = small ? 0.95 : 1;
-    /* La profondita' rimpicciolisce gli elementi lontani, cioe' quelli che
-       passano verso la fine della hero. Su uno schermo piccolo diventano
-       troppo piccoli, quindi schiaccio i piani: la scena resta
-       tridimensionale ma nessuna anteprima finisce lontanissima.
-
-       Non basta guardare la larghezza: un telefono girato in orizzontale e
-       un tablet sono larghi piu' di 680px e si prendevano la scena pensata
-       per il computer, con i piani profondi e le anteprime minuscole. Qui
-       conta anche l'altezza e il fatto che si tocchi con il dito.
-
-       Con 0.30 nessun elemento supera i 150 di profondita', quindi non
-       scatta nemmeno la sfocatura qui sotto: ed e' proprio la sfocatura,
-       dentro una scena in prospettiva, che Safari disegna a modo suo. */
-    const piatto = small
-      || window.matchMedia("(max-height:620px)").matches
-      || window.matchMedia("(pointer:coarse) and (max-width:1100px)").matches;
-    const zK = piatto ? 0.30 : 1;
-    const items = [];
-
-    HERO_LAYOUT.forEach((d, n) => {
-      if (small && !d.m) return;
-
-      const item = document.createElement("div");
-      item.className = "hero-item";
-      const inner = document.createElement("div");
-      inner.className = "hero-item__in";
-      inner.style.setProperty("--rz", ((n % 5) - 2) * 1.8 + "deg");
-      inner.style.setProperty("--ry", ((n % 3) - 1) * 7 + "deg");
-      inner.style.setProperty("--wob", (13 + (n % 6) * 1.7).toFixed(1) + "s");
-      inner.style.setProperty("--wd", (-(n % 8) * 1.4).toFixed(1) + "s");
-
-      if (d.k === "ball") {
-        const ball = document.createElement("div");
-        ball.className = "fx-ball blob--" + d.c + (d.g ? " is-glow" : "");
-        ball.style.setProperty("--s", Math.round(d.s * scale) + "px");
-        if (d.g) ball.style.color = "var(--" + d.c + ")";
-        inner.appendChild(ball);
-
-      } else if (d.k === "word") {
-        const word = document.createElement("div");
-        word.className = "fx-word fx-word--" + WORD_STYLE[d.w];
-        word.style.setProperty("--fs",
-          (small ? WORD_SIZE_SM[d.w] : Math.round(WORD_SIZE[d.w] * scale)) + "px");
-        word.textContent = HERO_WORDS[d.w];
-        inner.appendChild(word);
-
-      } else {
-        const c = cards[d.i % (cards.length || 1)];
-        if (!c) return;
-        const card = document.createElement("div");
-        card.className = "fx-card fx-card--" + c.type;
-        const base = c.type === "web" ? 288 : (c.type === "post" ? 198 : 168);
-        card.style.setProperty("--w", Math.round(base * scale) + "px");
-        const tint = ["--grad-cyan", "--grad-green", "--grad-blue", "--grad-teal"][d.i % 4];
-        card.innerHTML =
-          '<div class="fx-card__ph"><i style="background:var(' + tint + ')"></i></div>';
-        if (c.img) {
-          const img = new Image();
-          img.src = c.img;
-          img.alt = "";
-          img.addEventListener("load", () => {
-            const ph = card.querySelector(".fx-card__ph");
-            if (ph) ph.replaceWith(img);
-          }, { once: true });
-        }
-        inner.appendChild(card);
-      }
-
-      /* Profondita': i piani lontani sono piu' spenti.
-         Qui NON si usa nessuna sfocatura, e non e' una dimenticanza: in
-         WebKit (Safari) un elemento con un filtro dentro una scena in
-         prospettiva finisce su un livello di disegno suo, e la misura con
-         cui viene composto non e' quella che gli dava la prospettiva. Il
-         risultato era che su Safari gli elementi lontani — cioe' quasi
-         tutti — uscivano piu' piccoli che su Chrome. La distanza si legge
-         lo stesso dalla misura, dal movimento e da quanto sono spenti. */
-      const far = Math.min(1, Math.max(0, (-d.z * zK - 150) / 500));
-
-      item.style.opacity = "0";
-      item.appendChild(inner);
-      field.appendChild(item);
-
-      items.push({
-        el: item,
-        /* su schermo stretto le corsie esterne uscirebbero dal bordo */
-        xp: small ? Math.max(-28, Math.min(28, d.x * 0.72)) : d.x,
-        z0: d.z * zK, zt: d.zt * zK,
-        start: d.st, dur: 0.42,
-        y0: 88, travel: 176,
-        d0: 380 + items.length * 80,
-        maxOp: 1 - far * 0.26,
-        on: true
-      });
+  const disegna = () => {
+    const s = clamp(lerp(125, box.stretto, t), 62, 125);
+    box.corpi(s).forEach((c, i) => {
+      parole[i].el.style.fontStretch = s + "%";
+      parole[i].el.style.fontSize = c + "px";
     });
 
-    return items;
-  }
-
-  function initHeroScroll() {
-    const scroller = $("#heroScroll");
-    const field = $("#heroField");
-    const name = $("#heroName");
-    const c3d = $("#hero3d");
-    const cue = $("#scrollCue");
-    if (!scroller || !field) return;
-
-    if (REDUCED) { field.remove(); return; }
-
-    const small = window.matchMedia("(max-width:680px)").matches;
-    const items = buildField(field, small);
-    if (!items.length) return;
-
-    const stage = $("#heroStage");
-    let vh = window.innerHeight, vw = window.innerWidth;
-    let target = 0, cur = 0, raf = null, last = 0, rotta = false;
-
-    /* entrata al caricamento: ogni elemento si avvicina e si accende */
-    let t0 = performance.now();
-    const introEnd = 380 + items.length * 80 + 900;
-    let intro = 0;
-
-    const read = () => {
-      const total = scroller.offsetHeight - vh;
-      const passed = -scroller.getBoundingClientRect().top;
-      target = total > 0 ? Math.min(1, Math.max(0, passed / total)) : 0;
-    };
-
-    const draw = () => {
-      const now = performance.now();
-      intro = Math.min(1, (now - t0) / introEnd);
-
-      cur += (target - cur) * 0.085;
-      if (Math.abs(target - cur) < 0.0002) cur = target;
-      const p = cur;
-
-      /* FINALE, in due tempi.
-         Primo: la scena si spegne tutta insieme — aloni, anteprime, velo —
-         e resta il nome da solo sul nero. */
-      const fine = Math.min(1, Math.max(0, (p - 0.76) / 0.12));
-
-      for (let n = 0; n < items.length; n++) {
-        const it = items[n];
-        const t = (p - it.start) / it.dur;
-
-        if (t < 0 || t > 1) {
-          if (it.on) { it.el.style.opacity = "0"; it.on = false; }
-          continue;
-        }
-        it.on = true;
-
-        /* 0 → 1 mentre l'elemento entra in scena al caricamento */
-        const raw = (now - t0 - it.d0) / 900;
-        const e = Math.min(1, Math.max(0, raw));
-        const ii = 1 - Math.pow(1 - e, 3);
-
-        const y = (it.y0 - t * it.travel) * vh / 100 + (1 - ii) * 70;
-        const z = it.z0 + t * it.zt - (1 - ii) * 240;
-        const op = Math.min(1, t / 0.14) * Math.min(1, (1 - t) / 0.14) * it.maxOp * ii * (1 - fine);
-
-        it.el.style.transform =
-          "translate3d(" + (it.xp * vw / 100).toFixed(1) + "px," +
-          y.toFixed(1) + "px," + z.toFixed(1) + "px)";
-        it.el.style.opacity = op.toFixed(3);
-      }
-
-      /* IL NOME SI SBRICIOLA: alla fine della sua sezione le lettere si
-         spaccano e i cocci se ne vanno uno dopo l'altro. E' legato allo
-         scorrimento: se torni su, la scritta si ricompone. */
-      if (name) {
-        /* Secondo tempo: a sfondo gia' nero da un pezzo e ormai a ridosso
-           del "Chi sono", il nome si sbriciola. L'ultimo coccio sparisce a
-           0.995, cioe' un attimo prima che la hero si stacchi: nessun pezzo
-           se ne va via scivolando con il palco. */
-        const rot = Math.min(1, Math.max(0, (p - 0.91) / 0.085));
-        /* parte di slancio e poi rallenta, come pezzi lanciati */
-        name.style.setProperty("--q", (1 - Math.pow(1 - rot, 2)).toFixed(4));
-        if ((rot > 0.0005) !== rotta) {
-          rotta = rot > 0.0005;
-          name.classList.toggle("si-rompe", rotta);
-        }
-      }
-
-      /* il velo dietro al nome e tutta la hero sfumano insieme */
-      const host = c3d || name;
-      host.style.setProperty("--nop", (1 - Math.pow(fine, 1.7)).toFixed(3));
-      if (stage) stage.style.setProperty("--fine", fine.toFixed(3));
-      if (cue) cue.style.setProperty("--cue", Math.max(0, 1 - p * 8).toFixed(3));
-
-      last = now;
-      raf = (cur !== target || intro < 1) ? requestAnimationFrame(draw) : null;
-    };
-
-    /* Se i frame non arrivano (scheda in secondo piano, finestra coperta)
-       la scena si riallinea di colpo invece di restare indietro. */
-    const kick = () => {
-      read();
-      if (intro >= 1 && performance.now() - last > 220) { cur = target; raf = null; draw(); return; }
-      if (!raf) raf = requestAnimationFrame(draw);
-    };
-
-    window.addEventListener("scroll", kick, { passive: true });
-    window.addEventListener("resize", () => {
-      vh = window.innerHeight; vw = window.innerWidth;
-      cur = target; raf = null; read(); draw();
-    }, { passive: true });
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) return;
-      /* se la pagina si apre in secondo piano l'entrata parte quando la si guarda;
-         se invece era gia' iniziata non si riavvia */
-      if (intro < 0.02) t0 = performance.now();
-      read(); cur = target; raf = null;
-      raf = requestAnimationFrame(draw);
+    const hs = lerp(box.hs0, box.hs1, t), ws = hs * 9 / 16;
+    const h = lerp(box.h0, box.h1, t), w = lerp(box.w0, box.w1, t);
+    const extra = box.spinge ? w - ws : 0;
+    let cambiate = false;
+    copertine.forEach((el, i) => {
+      const d = distanza(i), larga = ws + Math.max(0, 1 - Math.abs(d)) * extra;
+      const x = d * (ws + box.gap) + clamp(d, -1, 1) * extra / 2;
+      const fuori = Math.abs(x) - larga / 2 > box.V / 2 + 4;
+      el.style.visibility = fuori ? "hidden" : "";
+      if (fuori !== el.fuori) { el.fuori = fuori; cambiate = true; }
+      if (fuori) return;
+      el.style.width = larga + "px";
+      el.style.height = hs + "px";
+      el.style.transform = `translate3d(${x - larga / 2}px,0,0)`;
+      el.style.opacity = box.spinge ? "" : lerp(1, .5, clamp(t));
     });
 
-    read(); cur = target;
-    raf = requestAnimationFrame(draw);
+    if (cambiate) rivedi();
 
-    /* Rete di sicurezza: se i frame non arrivano (finestra coperta, scheda
-       rallentata) l'entrata avanza comunque a passo ridotto invece di
-       lasciare la hero vuota. In condizioni normali non scatta mai. */
-    const watchdog = setInterval(() => {
-      if (intro >= 1) { clearInterval(watchdog); return; }
-      if (performance.now() - last > 260) { raf = null; draw(); }
-    }, 260);
+    riquadro.style.width = w + "px";
+    riquadro.style.height = h + "px";
+    riquadro.style.transform = `translate3d(${-w / 2}px,${(hs - h) / 2}px,0)`;
+    sito.style.opacity = clamp((t - .15) / .45);
+    misura.textContent = t < .02 ? "9:16" : t > .98 ? "16:9" : `${Math.round(w)} × ${Math.round(h)}`;
+  };
 
-    /* prospettiva: il piano 3D si inclina appena seguendo il mouse */
-    if (CAN_HOVER && c3d) {
-      window.addEventListener("pointermove", e => {
-        const rx = (0.5 - e.clientY / vh) * 2.2;
-        const ry = (e.clientX / vw - 0.5) * 2.6;
-        c3d.style.setProperty("--tx", rx.toFixed(2) + "deg");
-        c3d.style.setProperty("--ty", ry.toFixed(2) + "deg");
-      }, { passive: true });
+  /* i reel: la pagina si apre con le copertine, poi i video arrivano uno alla volta dal centro in fuori.
+     Vanno solo quelli che si vedono; quelli lontani si tolgono di mezzo, così il sito resta leggero */
+  let palcoInVista = true;
+  const rivedi = () => {
+    if (!avviati || !box) return;
+    const coperto = meta > .5, passo = lerp(box.hs0, box.hs1, clamp(t)) * 9 / 16 + box.gap, raggio = box.V / 2 / passo;
+    const lista = copertine.map((el, i) => ({ el, d: distanza(i) }));
+    for (const { el, d } of lista) {
+      /* con "Siti" la copertina al centro sta sotto il sito: non serve che vada */
+      el.vai = palcoInVista && !el.fuori && !(coperto && (!box.spinge || Math.abs(d) < .6));
+      if (!el.film) continue;
+      if (Math.abs(d) > raggio + 2.5) togli(el);
+      else if (el.vai) el.film.play().catch(() => {});
+      else el.film.pause();
     }
-  }
+    if (inCarico || !palcoInVista) return;
+    /* prima chi si vede, poi chi sta per entrare da destra */
+    const via = lista.filter(({ el, d }) => el.reel && !el.film && (el.vai || (d > 0 && d < raggio + 1.5)))
+      .sort((a, b) => b.el.vai - a.el.vai || Math.abs(a.d) - Math.abs(b.d))[0];
+    if (via) carica(via.el);
+  };
+  dopo.push(rivedi);
 
-  /* ---------- 2f. IL PASSAGGIO DALL'HERO AL "CHI SONO" ---------- */
-  /* Scrive tre avanzamenti da 0 a 1, che il foglio di stile usa per far
-     emergere il "Chi sono" dal buio della fine dell'hero (sezione 9b):
-     --ct la luce, --pt il ritratto, --bt la colonna del testo.
-     Le posizioni le misuro con la catena degli offsetTop, che le
-     trasformazioni non le vede: il ritratto si muove proprio per via di
-     questi numeri, e misurarlo col suo riquadro a schermo vorrebbe dire
-     inseguire la propria coda. */
-  function initPassaggio() {
-    const hero = $("#heroScroll");
-    const palco = $("#heroStage");
-    const scritta = $("#heroName");
-    const sec = $("#chi-sono");
-    const ritratto = sec && $(".portrait", sec);
-    if (!hero || !scritta || !sec || !ritratto || REDUCED) return;
-    document.documentElement.classList.add("fusione-ok");
-
-    /* Il punto dell'hero (da 0 a 1) in cui sparisce l'ultimo coccio: li'
-       la bolla deve stare esattamente dove c'era il nome. Viene dalla
-       rottura di initHeroScroll (da 0.91 a 0.995): se cambia la', va
-       cambiato anche qui. */
-    const ARRIVO = .995;
-
-    const cima = el => {
-      let y = 0;
-      for (let n = el; n; n = n.offsetParent) y += n.offsetTop;
-      return y;
-    };
-    /* 0 finche' il bordo di sopra sta sotto "da", 1 quando arriva ad "a" */
-    const tratto = (y, da, a) => Math.min(1, Math.max(0, (da - y) / (da - a)));
-    const liscio = t => t * t * (3 - 2 * t);
-    /* riscrivo solo cio' che cambia: lontano dalla sezione i valori
-       restano fermi a 0 o a 1 e lo stile non va ricalcolato */
-    const prima = {};
-    const scrivi = (el, nome, v, unita) => {
-      const t = unita ? v.toFixed(1) + unita : v.toFixed(4);
-      if (prima[nome] === t) return;
-      prima[nome] = t;
-      el.style.setProperty(nome, t);
-    };
-
-    /* LE MISURE DELLA PAGINA. Cambiano solo con lo schermo, o quando
-       l'impaginazione si assesta (i font che arrivano allungano il
-       testo): le rifaccio solo allora, non a ogni passo di scorrimento. */
-    let m = null;
-    const misura = () => {
-      const vh = window.innerHeight;
-      /* Per la sovrapposizione uso l'altezza del palco (100svh), che
-         resta ferma, e non quella della finestra: sul telefono la barra
-         del browser va e viene mentre scorri, e la sezione salterebbe
-         su e giu' sotto il dito. */
-      const fermo = palco ? palco.offsetHeight : vh;
-      const altaHero = hero.offsetHeight;
-      /* il centro della bolla dentro la sezione, e quello del nome sullo schermo */
-      const centro = cima(ritratto) - cima(sec) + ritratto.offsetHeight / 2;
-      const centroNome = scritta.offsetTop + scritta.offsetHeight / 2;
-      /* Quanto la sezione entra nell'hero: abbastanza perche', quando
-         sparisce l'ultimo coccio, la bolla stia proprio sul nome. Telefono
-         e PC hanno sezioni diverse (una colonna o due, testo piu' o meno
-         alto), per questo la misuro invece di fissarla. */
-      const fusione = altaHero - ARRIVO * (altaHero - fermo) + centro - centroNome;
-      scrivi(sec, "--fusione", fusione, "px");
-      scrivi(sec, "--centro", centro, "px");
-      const fineHero = cima(hero) + altaHero - vh;
-      const cimaSez = cima(sec);
-      /* Il link "Chi sono" del menu arriva alla fine dell'hero, a nome
-         gia' sbriciolato. Il margine del menu (scroll-padding) lo tolgo,
-         perche' il browser lo aggiunge da se'. */
-      const menu = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-      scrivi(sec, "--approdo", cimaSez - menu - fineHero, "px");
-      m = {
-        vh, fineHero, cimaSez,
-        alta: sec.offsetHeight,
-        vuoto: parseFloat(getComputedStyle(sec).paddingBottom) || 0,
-      };
-    };
-
-    let raf = 0;
-    const draw = () => {
-      raf = 0;
-      if (!m) misura();
-      const { vh, fineHero, cimaSez, alta, vuoto } = m;
-      const sy = window.scrollY;
-      const ys = cimaSez - sy;
-
-      /* Finche' il nome e' intero la sezione aspetta appena sotto lo
-         schermo; man mano che si sbriciola la lascio salire. Il ritmo lo
-         da' il nome stesso (--q, scritto dall'hero), non lo scorrimento:
-         cosi' la sezione passa sopra i cocci mentre volano, anche quando
-         l'hero ammorbidisce e resta un attimo indietro. */
-      const q = parseFloat(scritta.style.getPropertyValue("--q")) || 0;
-      /* Un colpo deciso di pollice o di rotella, o un salto dal menu,
-         possono portare la pagina oltre l'hero prima che il nome abbia
-         finito: la sezione non lo aspetta. Un terzo di schermo dopo la
-         fine dell'hero e' comunque al suo posto. */
-      const oltre = Math.min(1, Math.max(0, (sy - fineHero) / (vh * .3)));
-      const k = Math.max(liscio(Math.min(1, q / .8)), oltre);
-      let sotto = (1 - k) * Math.max(0, vh - ys);
-      /* E non finisce mai sopra la sezione dopo: se il contenuto di
-         quella e' gia' in vista, questa resta giu' al massimo quanto lo
-         spazio vuoto che le separa (i loro margini interni). */
-      const dopo = ys + alta + vuoto - vh;
-      sotto = Math.min(sotto, 2 * vuoto + 20 * Math.max(0, dopo));
-
-      scrivi(sec, "--sotto", sotto, "px");
-      scrivi(sec, "--ct", tratto(ys + sotto, vh, vh * .2));
-      scrivi(sec, "--pt", k);
-    };
-    const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
-    const rimisura = () => { m = null; kick(); };
-    window.addEventListener("scroll", kick, { passive: true });
-    window.addEventListener("resize", rimisura, { passive: true });
-    if ("ResizeObserver" in window) new ResizeObserver(rimisura).observe(sec);
-    /* La sezione deve andare insieme ai cocci, e i cocci non seguono lo
-       scorrimento di netto: l'hero ammorbidisce il suo avanzamento e il
-       nome continua a sbriciolarsi per un attimo anche a pagina ferma.
-       Allora ascolto il nome stesso: ogni volta che l'hero ne riscrive
-       lo stato, ricalcolo la sezione. */
-    if ("MutationObserver" in window) {
-      new MutationObserver(kick).observe(scritta, { attributes: true, attributeFilter: ["style"] });
+  /* il video del sito si carica solo se chi guarda sceglie "Siti" */
+  let scorre = null;
+  const proietta = () => {
+    const si = meta > .5 && toccato && palcoInVista;
+    if (si && !scorre && APERTURA.video && conVideo) {
+      sito.insertAdjacentHTML("beforeend", filmato(APERTURA.video, APERTURA.sito));
+      scorre = sito.lastElementChild;
+      scorre.muted = true;
     }
-    draw();
-  }
+    if (scorre) si ? scorre.play().catch(() => {}) : scorre.pause();
+  };
+  new IntersectionObserver(voci => { palcoInVista = voci[voci.length - 1].isIntersecting; proietta(); rivedi(); }).observe(palco);
 
-  /* ---------- 2e. BOTTONI MAGNETICI ---------- */
-  function initMagnet() {
-    if (REDUCED || !CAN_HOVER) return;
-    $$("[data-magnet]").forEach(el => {
-      el.addEventListener("pointermove", e => {
-        const r = el.getBoundingClientRect();
-        const x = (e.clientX - r.left - r.width / 2) * 0.28;
-        const y = (e.clientY - r.top - r.height / 2) * 0.38 - 3;
-        el.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0)";
-      });
-      el.addEventListener("pointerleave", () => { el.style.transform = ""; });
+  const stato = () => {
+    const siti = meta > .5;
+    proietta();
+    rivedi();
+    bottoni.forEach(b => b.setAttribute("aria-pressed", String((b.dataset.t === "1") === siti)));
+    vai.href = siti ? "#siti" : "#reel";
+    vai.firstElementChild.textContent = siti ? "Guarda i siti" : "Guarda i reel";
+  };
+
+  const molla = ora => {
+    const dt = Math.min(.032, (ora - prima) / 1000 || .016);
+    prima = ora;
+    if (!presa) { vel += ((meta - t) * 130 - vel * 19) * dt; t += vel * dt; }
+    velP += ((metaP - p) * 70 - velP * 15) * dt; p += velP * dt;
+    const arrivati = Math.abs(meta - t) < .0008 && Math.abs(vel) < .004 && Math.abs(metaP - p) < .0008 && Math.abs(velP) < .004;
+    if (arrivati) { t = meta; p = metaP; vel = velP = 0; giro = 0; disegna(); return; }
+    disegna();
+    giro = requestAnimationFrame(molla);
+  };
+  const parti = () => {
+    if (fermo.matches) { t = meta; p = metaP; vel = velP = 0; disegna(); return; }
+    if (!giro) { prima = performance.now(); giro = requestAnimationFrame(molla); }
+  };
+  const verso = n => { meta = n; stato(); parti(); };
+
+  bottoni.forEach(b => b.addEventListener("click", () => { tocca(); verso(+b.dataset.t); }));
+
+  riquadro.addEventListener("pointerdown", e => {
+    if (e.button) return;
+    tocca();
+    cancelAnimationFrame(giro); giro = 0; vel = velP = 0; p = metaP;
+    const r = riquadro.getBoundingClientRect();
+    presa = { x: e.clientX, t, lato: e.clientX < r.left + r.width / 2 ? -1 : 1, mosso: false };
+    riquadro.setPointerCapture(e.pointerId);
+  });
+  riquadro.addEventListener("pointermove", e => {
+    if (!presa) return;
+    const dx = e.clientX - presa.x;
+    if (Math.abs(dx) > 4) presa.mosso = true;
+    t = clamp(presa.t + dx * presa.lato * 2 / (box.w1 - box.w0), -.04, 1.04);
+    disegna();
+  });
+  const lascia = () => {
+    if (!presa) return;
+    const { mosso, t: da } = presa;
+    presa = null;
+    tocca();
+    /* un tocco secco cambia formato, un trascinamento va al più vicino nella direzione del gesto */
+    verso(mosso ? (t > da ? (t > .3 ? 1 : 0) : (t < .7 ? 0 : 1)) : (meta > .5 ? 0 : 1));
+  };
+  riquadro.addEventListener("pointerup", lascia);
+  riquadro.addEventListener("pointercancel", lascia);
+
+  /* ---------- 4. parole larghe quanto la pagina ---------- */
+  const adatti = $$("[data-fit]").map(el => {
+    const testo = el.textContent;
+    el.innerHTML = `<span>${esc(testo)}</span>`;
+    return { el, span: el.firstChild, testo, da: +el.dataset.from, a: +el.dataset.to, piccolo: +el.dataset.small || 0 };
+  });
+  /* i nomi dei clienti riempiono la loro colonna, anche se domani ne aggiungi uno più lungo */
+  const nomi = $$(".client__name").map(el => ({ el, righe: el.textContent.split("\n") }));
+  const adatta = () => {
+    for (const n of nomi) {
+      const L = n.el.parentElement.clientWidth, stretto = innerWidth <= 700;
+      const colonna = !stretto && n.el.closest(".client--parete") ? L * .46 : L;
+      n.el.style.fontSize = Math.min(colonna / n.em, innerWidth * (stretto ? .34 : .16)) + "px";
+    }
+    for (const f of adatti) {
+      const L = f.el.clientWidth;
+      f.L = L;
+      f.fine = f.piccolo && L < 720 ? f.piccolo : f.a;
+      f.inizio = f.da === f.a ? f.fine : f.da;
+      f.el.style.height = L / f.em(f.fine) * .7 + "px";
+    }
+  };
+  const scorri = () => {
+    for (const f of adatti) {
+      const y = f.el.getBoundingClientRect().bottom;
+      if (f.fatto && (y < -200 || y > innerHeight + 400)) continue;
+      const p = fermo.matches ? 1 : clamp((innerHeight * 1.02 - y) / (innerHeight * .5));
+      const s = lerp(f.inizio, f.fine, 1 - (1 - p) ** 2);
+      f.span.style.fontStretch = s + "%";
+      f.span.style.fontSize = f.L / f.em(s) + "px";
+      f.fatto = true;
+    }
+  };
+
+  /* ---------- 5. la barra prende il colore della sezione ---------- */
+  const barra = $("#nav"), toni = $$("[data-tone]"), tema = $('meta[name="theme-color"]');
+  let ultimaY = scrollY, tono = null;
+  const colora = () => {
+    let ora = toni[0];
+    for (const s of toni) if (s.getBoundingClientRect().top <= barra.offsetHeight / 2) ora = s;
+    if (ora !== tono) {
+      tono = ora;
+      let bg = ora.style.getPropertyValue("--bg");
+      let fg = ora.style.getPropertyValue("--fg");
+      barra.style.setProperty("--bg", bg);
+      barra.style.setProperty("--fg", fg);
+      tema.content = bg;
+    }
+    const y = scrollY;
+    if (Math.abs(y - ultimaY) > 6) {
+      barra.classList.toggle("is-away", y > ultimaY && y > innerHeight * .5);
+      ultimaY = y;
+    }
+  };
+
+  let inCoda = false;
+  addEventListener("scroll", () => {
+    if (inCoda) return;
+    inCoda = true;
+    requestAnimationFrame(() => { inCoda = false; scorri(); colora(); muovi(); });
+  }, { passive: true });
+
+  /* ---------- 6. menu, mail, copia ---------- */
+  const menu = $("#menu");
+  $("#apriMenu").addEventListener("click", () => menu.showModal());
+  $("#chiudiMenu").addEventListener("click", () => menu.close());
+  $$("a", menu).forEach(a => a.addEventListener("click", () => menu.close()));
+
+  const POSTA = "andrea.mariotticn@icloud.com";
+  const copia = $("#copia"), testoCopia = copia.textContent;
+  copia.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(POSTA); copia.textContent = "Indirizzo copiato"; }
+    catch { copia.textContent = POSTA; }
+    setTimeout(() => { copia.textContent = testoCopia; }, 2200);
+  });
+
+  $$("[data-anno]").forEach(n => { n.textContent = new Date().getFullYear(); });
+
+  /* ---------- 7. animazioni allo scorrimento ----------
+     Chi ha chiesto meno movimento sul dispositivo vede tutto fermo e già al suo posto. */
+  if (!fermo.matches) document.documentElement.classList.add("anima");
+  $$(".chapter__text > *, .client__text, .site__info > *, .contact__links, .about__title").forEach(el => el.classList.add("entra"));
+  $$(".client__media, .offer ul").forEach(g => $$(".cover, li", g).forEach((el, i) => el.style.setProperty("--i", i % 6)));
+  $$(".wall").forEach(r => $$(".cover", r).forEach((el, i) => el.style.setProperty("--i", i)));
+
+  const conta = el => {
+    const [, n, dopo] = el.textContent.match(/^(\d+)(.*)$/) || [];
+    if (!n || fermo.matches) return;
+    const via = performance.now(), durata = 500 + Math.min(900, n * 60);
+    (function passo(ora) {
+      const q = clamp((ora - via) / durata);
+      el.textContent = Math.round(n * (1 - (1 - q) ** 3)) + dopo;
+      if (q < 1) requestAnimationFrame(passo);
+    })(via);
+  };
+  let attesa = $$(".entra, .client__name, .client__media, .wall, .offer__v, .offer__h, .stats, .tools");
+
+  /* la presentazione si accende parola per parola */
+  const presentazione = $("#presentazione");
+  presentazione.innerHTML = presentazione.textContent.trim().split(/\s+/).map(w => `<span>${esc(w)}</span>`).join(" ");
+  const accese = $$("span", presentazione);
+
+  /* "IA generativa" passa dal carattere stretto a quello largo, lettera per lettera */
+  const misto = $("#misto"), lettere = [...misto.textContent];
+  misto.innerHTML = `<span class="sr">${esc(misto.textContent)}</span><span aria-hidden="true">${lettere.map((l, i) => {
+    const k = i / (lettere.length - 1);
+    return `<i style="--largo:${Math.round(lerp(62, 125, k))}%;--k:${k.toFixed(2)}">${l === " " ? "&nbsp;" : esc(l)}</i>`;
+  }).join("")}</span>`;
+
+  const ritratto = $("#ritratto");
+
+  /* nelle sezioni vanno i reel che si vedono; quelli rimasti lontani si tolgono */
+  if (conVideo) {
+    const reel = $$(".cover__foto[data-reel]");
+    const prossimo = () => {
+      const el = !inCarico && reel.find(x => x.vai && !x.film);
+      if (el) carica(el);
+    };
+    dopo.push(prossimo);
+    const guarda = (margine, fai) => {
+      const occhio = new IntersectionObserver(voci => { voci.forEach(v => fai(v.target.firstElementChild, v.isIntersecting)); if (avviati) prossimo(); }, { rootMargin: margine });
+      reel.forEach(el => occhio.observe(el.parentElement));
+    };
+    reel.forEach(el => { el.reel = el.dataset.reel; });
+    guarda("8% 0px", (el, si) => {
+      el.vai = si;
+      if (el.film) si ? el.film.play().catch(() => {}) : el.film.pause();
     });
+    guarda("150% 0px", (el, si) => { if (!si && el.film) togli(el); });
   }
 
-  /* ---------- 3. NAVBAR + MENU ---------- */
-  function initNav() {
-    const nav = $("#nav");
-    const burger = $("#burger");
-    const body = document.body;
-
-    const onScroll = () => nav && nav.classList.toggle("is-stuck", window.scrollY > 20);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-
-    const close = () => { body.classList.remove("menu-open"); burger && burger.setAttribute("aria-expanded", "false"); };
-    if (burger) {
-      burger.addEventListener("click", () => {
-        const open = body.classList.toggle("menu-open");
-        burger.setAttribute("aria-expanded", String(open));
+  /* lo scroll dei siti è un video che gira da solo, in continuo: si riposa solo quando non si vede */
+  $$(".site__view").forEach(vista => {
+    const video = $$("video", vista);
+    if (!video.length) return;
+    let inVista = false, pari = false;
+    video.forEach(v => {
+      v.muted = true;
+      v.addEventListener("playing", () => {
+        if (!inVista) return v.pause();
+        if (pari || video.some(x => x.paused || x.readyState < 3)) return;
+        pari = true;                                   /* computer e telefono partono insieme */
+        const via = Math.min(...video.map(x => x.currentTime));
+        video.forEach(x => { if (x.currentTime - via > .1) x.currentTime = via; });
       });
-    }
-    $$("#menu a").forEach(a => a.addEventListener("click", close));
-    document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
-    window.addEventListener("resize", () => { if (window.innerWidth > 900) close(); });
-
-    // link attivo in base alla sezione visibile
-    const links = $$(".nav__link");
-    const map = new Map(links.map(l => [l.getAttribute("href"), l]));
-    const sections = [...map.keys()].map(h => $(h)).filter(Boolean);
-    if ("IntersectionObserver" in window && sections.length) {
-      const io = new IntersectionObserver(entries => {
-        entries.forEach(en => {
-          if (!en.isIntersecting) return;
-          links.forEach(l => l.classList.remove("is-active"));
-          const l = map.get("#" + en.target.id);
-          if (l) l.classList.add("is-active");
-        });
-      }, { rootMargin: "-45% 0px -50% 0px" });
-      sections.forEach(s => io.observe(s));
-    }
-  }
-
-  /* ---------- 4. REVEAL AL SCROLL ---------- */
-  function initReveal() {
-    const items = $$(".reveal");
-    if (!("IntersectionObserver" in window) ||
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      items.forEach(el => el.classList.add("is-in"));
-      return;
-    }
-    const io = new IntersectionObserver((entries, obs) => {
-      entries.forEach(en => {
-        if (!en.isIntersecting) return;
-        en.target.classList.add("is-in");
-        obs.unobserve(en.target);
-      });
-    }, { threshold: 0.12, rootMargin: "0px 0px -8% 0px" });
-    items.forEach(el => io.observe(el));
-  }
-
-  /* ---------- 4b. TESTO ANIMATO: divisione in parole ---------- */
-  /* Divide il testo in parole conservando <strong>, <span> e <br>. */
-  function splitWords(el) {
-    const walk = node => {
-      [...node.childNodes].forEach(n => {
-        if (n.nodeType === 3) {
-          if (!n.textContent.trim()) return;
-          const frag = document.createDocumentFragment();
-          n.textContent.split(/(\s+)/).forEach(part => {
-            if (!part) return;
-            if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
-            const outer = document.createElement("span");
-            outer.className = "word";
-            const inner = document.createElement("span");
-            inner.className = "word__in";
-            inner.textContent = part;
-            outer.appendChild(inner);
-            frag.appendChild(outer);
-          });
-          n.replaceWith(frag);
-        } else if (n.nodeType === 1 && n.tagName !== "BR") {
-          walk(n);
-        }
-      });
-    };
-    walk(el);
-    $$(".word", el).forEach((w, i) => w.style.setProperty("--w", i));
-  }
-
-  function initTextAnim() {
-    const blocks = $$("[data-anim]");
-    if (!blocks.length) return;
-
-    if (REDUCED) { blocks.forEach(b => b.classList.add("is-in")); return; }
-
-    blocks.forEach(b => {
-      b.setAttribute("aria-label", (b.innerText || b.textContent).replace(/\s+/g, " ").trim());
-      splitWords(b);
     });
+    new IntersectionObserver(voci => {
+      inVista = voci[voci.length - 1].isIntersecting;
+      video.forEach(v => (inVista ? v.play().catch(() => {}) : v.pause()));
+    }, { rootMargin: "200px 0px" }).observe(vista);
+  });
 
-    if (!("IntersectionObserver" in window)) {
-      blocks.forEach(b => b.classList.add("is-in"));
-      return;
-    }
-    const io = new IntersectionObserver((entries, obs) => {
-      entries.forEach(en => {
-        if (!en.isIntersecting) return;
-        en.target.classList.add("is-in");
-        obs.unobserve(en.target);
-      });
-    }, { threshold: 0.2, rootMargin: "0px 0px -10% 0px" });
-    blocks.forEach(b => io.observe(b));
-  }
+  const muovi = () => {
+    const H = innerHeight;
+    if (box && !giro && scrollY < H * 1.3) disegna();
 
-  /* ---------- 5. CONTATORI ---------- */
-  function initCounters() {
-    const nums = $$("[data-count]");
-    if (!nums.length || !("IntersectionObserver" in window)) {
-      nums.forEach(n => n.textContent = n.dataset.count + (n.dataset.suffix || ""));
-      return;
-    }
-    const io = new IntersectionObserver((entries, obs) => {
-      entries.forEach(en => {
-        if (!en.isIntersecting) return;
-        const el = en.target;
-        const end = parseFloat(el.dataset.count);
-        const suffix = el.dataset.suffix || "";
-        const dur = 1300;
-        const t0 = performance.now();
-        const step = t => {
-          const p = Math.min((t - t0) / dur, 1);
-          const e = 1 - Math.pow(1 - p, 3);
-          el.textContent = Math.round(end * e) + suffix;
-          if (p < 1) requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
-        obs.unobserve(el);
-      });
-    }, { threshold: 0.5 });
-    nums.forEach(n => io.observe(n));
-  }
-
-  /* ---------- 6. TILT SULLA CARD CONTATTI ---------- */
-  function initTilt() {
-    const card = $("#bizCard");
-    if (!card || !window.matchMedia("(hover:hover)").matches) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const reset = () => card.style.transform = "";
-    card.addEventListener("pointermove", e => {
-      const r = card.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width - .5;
-      const y = (e.clientY - r.top) / r.height - .5;
-      card.style.transform = `perspective(900px) rotateY(${x * 7}deg) rotateX(${-y * 7}deg) translateY(-4px)`;
+    attesa = attesa.filter(el => {
+      const r = el.getBoundingClientRect();
+      if (r.top > H * .86) return true;
+      el.classList.add("visto");
+      if (el.classList.contains("stats")) $$("dd", el).forEach(conta);
+      return false;
     });
-    card.addEventListener("pointerleave", reset);
-  }
+    if (fermo.matches) return;
 
-  /* ---------- 7. FOTO RITRATTO ---------- */
-  function initPortrait() {
-    const frame = $("#portrait");
-    if (!frame || typeof FOTO === "undefined" || !FOTO) return;
-    const probe = new Image();
-    probe.src = FOTO;
-    probe.decoding = "async";
-    probe.addEventListener("load", () => {
-      const fb = $(".portrait__fallback", frame);
-      if (fb) fb.remove();
+    let r = presentazione.getBoundingClientRect();
+    if (r.top < H && r.bottom > -H) {
+      const q = clamp((H * .88 - r.top) / (r.height + H * .22)) * (accese.length + 5);
+      accese.forEach((s, i) => { s.style.opacity = lerp(.16, 1, clamp((q - i) / 5)); });
+    }
+    r = ritratto.getBoundingClientRect();
+    if (r.top < H * 1.2 && r.bottom > -H) ritratto.style.setProperty("--q", 1 - (1 - clamp((H * .98 - r.top) / (H * .62))) ** 2);
+  };
 
-      /* copia ritagliata dal cerchio: il corpo dentro la bolla */
-      const clip = document.createElement("div");
-      clip.className = "portrait__clip";
-      const body = new Image();
-      body.src = FOTO;
-      body.alt = "Ritratto di Andrea Mariotti";
-      body.className = "portrait__body";
-      clip.appendChild(body);
-
-      /* copia mascherata: solo cio' che sta sopra il bordo della bolla */
-      const head = new Image();
-      head.src = FOTO;
-      head.alt = "";
-      head.setAttribute("aria-hidden", "true");
-      head.className = "portrait__head";
-
-      frame.appendChild(clip);
-      frame.appendChild(head);
-    }, { once: true });
-  }
-
-  /* ---------- AVVIO ---------- */
-  function boot() {
-    renderContenuti();
-    renderSiti();
-    initNav();
-    initHeroName();
-    initHeroScroll();
-    initPortrait();
-    initPassaggio();
-    initMagnet();
-    initReveal();
-    initTextAnim();
-    initCounters();
-    initTilt();
-    const y = $("#year");
-    if (y) y.textContent = new Date().getFullYear();
-  }
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  /* ---------- 8. avvio, quando il carattere è pronto ---------- */
+  const tutto = () => { prepara(); disegna(); adatta(); adatti.forEach(f => { f.fatto = false; }); scorri(); colora(); muovi(); };
+  const rimisura = () => {
+    document.body.append(metro);
+    parole.forEach(p => { p.em = larghezza(p.el.textContent, getComputedStyle(p.el)); });
+    adatti.forEach(f => { f.em = larghezza(f.testo, getComputedStyle(f.span)); });
+    nomi.forEach(n => {
+      const { letterSpacing, fontSize } = getComputedStyle(n.el);
+      n.em = Math.max(...n.righe.map(r => larghezza(r, { fontWeight: 800, letterSpacing, fontSize })(62)));
+    });
+    metro.remove();
+    tutto();
+  };
+  const avvia = () => {
+    rimisura();
+    /* se il carattere arriva dopo la prima misura, si rifanno i conti */
+    document.fonts.addEventListener("loadingdone", rimisura);
+    document.fonts.ready.then(rimisura);
+    addEventListener("load", rimisura);
+    let w = 0;
+    new ResizeObserver(([e]) => { if (e.contentRect.width !== w || !presa) { w = e.contentRect.width; tutto(); } }).observe(palco);
+    parti();                                          /* la striscia entra scorrendo */
+    /* una dimostrazione all'arrivo: orizzontale, poi di nuovo verticale */
+    if (!fermo.matches && scrollY < 40) {
+      /* se la rete è lenta e la schermata non è ancora arrivata, si resta sui reel */
+      setTimeout(() => { if (!toccato && sito.firstElementChild.complete) verso(1); }, 1700);
+      setTimeout(() => { if (!toccato) verso(0); }, 4000);
+    }
+    /* poi le copertine avanzano da sole, anche col mouse sopra e anche ai lati del sito.
+       Dopo un clic o un trascinamento aspettano qualche secondo e ripartono */
+    setInterval(() => {
+      const ora = performance.now();
+      if (ora < 6500 || (toccato && ora - gesto < 3500)) return;
+      if (presa || fermo.matches || document.hidden || scrollY > innerHeight * .3) return;
+      if (Math.abs(meta - t) > .01 || (meta && !box?.spinge)) return;
+      metaP = Math.round(metaP) + 1;
+      parti();
+    }, 2200);
+  };
+  rimisura();                                         /* subito, col carattere di riserva se serve */
+  document.fonts.load('800 40px "Archivo"').then(avvia, avvia);
 })();

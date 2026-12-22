@@ -1,266 +1,320 @@
 /* =========================================================
-   DATI DEL SITO — questo è l'unico file che devi modificare
-   per aggiungere/togliere contenuti. Nessun altro file va toccato.
+   DATI DEL SITO: questo è l'unico file da modificare
+   per aggiungere o togliere lavori. Il resto si aggiorna da solo.
    ========================================================= */
 
+
 /* ---------------------------------------------------------
-   0) LA TUA FOTO (sezione "Chi sono")
+   0) APERTURA: cosa scorre nella prima schermata
    ---------------------------------------------------------
-   Salva il ritratto in assets/img/ e scrivi qui il percorso.
-   Se resta vuoto compare il monogramma "AM" sul cerchio neon.
+   reel : copertine verticali, dalla più importante. La prima si apre al centro, le
+          successive ai suoi lati, poi arrivano le altre. Mettine almeno 7.
+          img = copertina, video = il reel intero, senza audio ("" per lasciare la copertina)
+   sito : la schermata che compare quando il riquadro diventa orizzontale
+   video: lo scroll del sito, parte quando chi guarda sceglie "Siti"
 --------------------------------------------------------- */
-const FOTO = "assets/img/andrea.webp";
+const APERTURA = {
+  reel: [
+    { img: "assets/img/reel/fina-trailer.webp", video: "assets/video/reel/fina-trailer.mp4" },
+    { img: "assets/img/reel/scrittura.webp", video: "assets/video/reel/scrittura.mp4" },
+    { img: "assets/img/reel/trailer-evento.webp", video: "assets/video/reel/trailer-evento.mp4" },
+    { img: "assets/img/reel/fina-pedersoli.webp", video: "assets/video/reel/fina-pedersoli.mp4" },
+    { img: "assets/img/reel/recitazione.webp", video: "assets/video/reel/recitazione.mp4" },
+    { img: "assets/img/reel/ftc-cosa-pensi.webp", video: "assets/video/reel/ftc-cosa-pensi.mp4" },
+    { img: "assets/img/reel/fina-sparring.webp", video: "assets/video/reel/fina-sparring.mp4" },
+    { img: "assets/img/reel/cortometraggio.webp", video: "assets/video/reel/cortometraggio.mp4" },
+    { img: "assets/img/reel/robot.webp", video: "assets/video/reel/robot.mp4" },
+    { img: "assets/img/reel/fina-tecnica.webp", video: "assets/video/reel/fina-tecnica.mp4" },
+    { img: "assets/img/reel/ftc-voci-squadre.webp", video: "assets/video/reel/ftc-voci-squadre.mp4" },
+    { img: "assets/img/reel/fina-specchio.webp", video: "assets/video/reel/fina-specchio.mp4" }
+  ],
+  sito: "assets/img/web/12100-sito-desktop.webp",
+  video: "assets/video/12100-desktop.mp4"
+};
 
 
 /* ---------------------------------------------------------
-   1) CONTENUTI SOCIAL — reel e post
+   1) CLIENTI: una sezione a tutta pagina per ciascuno
    ---------------------------------------------------------
-   categoria  : "reel" | "post"   (usata dai filtri)
-   formato    : "reel" (verticale 9:16) | "post" (quadrato/4:5)
-   piattaforma: "instagram" | "tiktok" | "youtube" | "linkedin"
-   img        : copertina, es. "assets/img/reel/nome.webp"
-   link       : URL del contenuto online
-   views/likes: metriche mostrate sulla card (lascia "" per nasconderle)
-   L'ORDINE DI QUESTA LISTA E' L'ORDINE DI PRIORITA': il primo contenuto
-   e' il primo che si vede nella griglia (e nel carosello su telefono).
-   Le card hanno tutte la stessa dimensione: per dare rilievo a un
-   contenuto basta spostarlo piu' in alto nella lista.
+   nome    : deve essere identico al campo "cliente" dei contenuti qui sotto
+   titolo  : il nome scritto in grande ("\n" manda a capo)
+   sfondo  : colore della sezione
+   testo   : colore dei testi sopra lo sfondo
+   layout  : "mosaico" → il primo contenuto grande, gli altri accanto (ideale con 5)
+             "fila"    → una riga accanto al testo (ideale con 3 o 4)
+             "parete"  → tutti a tutta larghezza, reel sopra e post sotto (da 6 in su)
+--------------------------------------------------------- */
+const CLIENTI = [
+  {
+    nome: "Francesco Fina",
+    titolo: "Francesco\nFina",
+    descrizione: "Per diversi mesi ho ideato, scritto e montato reel dedicati alla vita di un fighter: dai trailer cinematografici allo sparring, fino alla spiegazione della tecnica passo per passo.",
+    sfondo: "#FFD91A",
+    testo: "#0C0D12",
+    layout: "mosaico"
+  },
+  {
+    nome: "Ass. CineLAB",
+    titolo: "CineLAB",
+    descrizione: "Stage universitario presso l’associazione CineLAB di Torino. Ho contribuito all’ideazione e alla pianificazione del calendario editoriale per la strategia di comunicazione dell’associazione. Ho inoltre collaborato alla scrittura, alle riprese e al montaggio di quattro reel dedicati alla scrittura, alla recitazione, al cortometraggio e al laboratorio «Scrivere con il corpo».",
+    sfondo: "#D92B16",
+    testo: "#FFFFFF",
+    layout: "fila"
+  },
+  {
+    nome: "FTC Italy",
+    titolo: "FTC Italy",
+    descrizione: "Per diversi mesi ho ricoperto il ruolo di Social Media Manager per FIRST Tech Challenge Italia, occupandomi della strategia di comunicazione e della gestione dei contenuti social. Ho ideato, scritto, girato e montato diversi video, oltre a progettare grafiche e caroselli per i social.",
+    sfondo: "#06414C",
+    testo: "#FFFFFF",
+    layout: "parete"
+  }
+];
 
-   Sulla card il tag mostra il tipo di contenuto ("Reel" o "Post"),
-   non la piattaforma. Ogni contenuto punta al suo post su Instagram.
+
+/* ---------------------------------------------------------
+   2) CONTENUTI SOCIAL: reel e post
+   ---------------------------------------------------------
+   cliente    : a quale cliente appartiene (vedi sopra)
+   formato    : "reel" (verticale 9:16) | "post" (4:5)
+   img        : copertina, es. "assets/img/reel/nome.webp"
+                misura consigliata: 1080x1920 i reel, 1080x1350 i post
+   video      : il reel intero, senza audio, es. "assets/video/reel/nome.mp4"
+                (togli la riga se non c'è: resta la copertina). Se accanto metti
+                nome.av1.mp4, i browser che lo leggono usano quello, più leggero
+   link       : indirizzo del contenuto su Instagram
+   priorita   : 1 = il più importante. Decide solo l'ordine nella sezione, da PC e negli
+                slider da telefono; a parità di numero vale l'ordine di questa lista
 --------------------------------------------------------- */
 const CONTENUTI = [
   {
     titolo: "Trailer di un film? No, la mia vita da fighter",
     cliente: "Francesco Fina",
     categoria: "reel",
+    priorita: 1,
     formato: "reel",
     piattaforma: "instagram",
     img: "assets/img/reel/fina-trailer.webp",
-    link: "https://www.instagram.com/reel/DM5F9ELNgcI/",
-    views: "",
-    likes: "169"
-  },
-  {
-    titolo: "Trailer dell'evento",
-    cliente: "FTC Italy",
-    categoria: "reel",
-    formato: "reel",
-    piattaforma: "instagram",
-    img: "assets/img/reel/trailer-evento.webp",
-    link: "https://www.instagram.com/reel/DXW_H2GghFy/",
-    views: "",
-    likes: "244"
-  },
-  {
-    titolo: "Scrittura — «Quante volte hai provato a scrivere»",
-    cliente: "Ass. CineLAB",
-    categoria: "reel",
-    formato: "reel",
-    piattaforma: "instagram",
-    img: "assets/img/reel/scrittura.webp",
-    link: "https://www.instagram.com/reel/DWJ4kZgiFif/",
-    views: "",
-    likes: "210"
-  },
-  {
-    titolo: "«Il vero nemico è quello allo specchio»",
-    cliente: "Francesco Fina",
-    categoria: "reel",
-    formato: "reel",
-    piattaforma: "instagram",
-    img: "assets/img/reel/fina-specchio.webp",
-    link: "https://www.instagram.com/reel/DKo5dveN9R8/",
-    views: "",
-    likes: "167"
-  },
-  {
-    titolo: "Cortometraggio — cosa significa oggi",
-    cliente: "Ass. CineLAB",
-    categoria: "reel",
-    formato: "reel",
-    piattaforma: "instagram",
-    img: "assets/img/reel/cortometraggio.webp",
-    link: "https://www.instagram.com/reel/DVWZu6TCM4R/",
-    views: "",
-    likes: "169"
-  },
-  {
-    titolo: "Sparring highlights",
-    cliente: "Francesco Fina",
-    categoria: "reel",
-    formato: "reel",
-    piattaforma: "instagram",
-    img: "assets/img/reel/fina-sparring.webp",
-    link: "https://www.instagram.com/reel/DMVRK5bN7nL/",
-    views: "",
-    likes: ""
-  },
-  {
-    titolo: "Recitazione — «Quanto ci credevamo?»",
-    cliente: "Ass. CineLAB",
-    categoria: "reel",
-    formato: "reel",
-    piattaforma: "instagram",
-    img: "assets/img/reel/recitazione.webp",
-    link: "https://www.instagram.com/reel/DUV669hiAGA/",
-    views: "",
-    likes: "251"
-  },
-  {
-    titolo: "Iscrizioni aperte alla stagione 2026/2027",
-    cliente: "FTC Italy",
-    categoria: "reel",
-    formato: "reel",
-    piattaforma: "instagram",
-    img: "assets/img/reel/ftc-iscrizioni.webp",
-    link: "https://www.instagram.com/reel/DZumIwhiVgH/",
-    views: "",
-    likes: ""
-  },
-  {
-    titolo: "Imagine if FTC Euros were real",
-    cliente: "FTC Italy",
-    categoria: "post",
-    formato: "post",
-    piattaforma: "instagram",
-    img: "assets/img/reel/post-ftc-euros.webp",
-    link: "https://www.instagram.com/p/DbauLwiglLl/",
-    views: "",
-    likes: ""
-  },
-  {
-    titolo: "Le voci delle squadre al reveal",
-    cliente: "FTC Italy",
-    categoria: "reel",
-    formato: "reel",
-    piattaforma: "instagram",
-    img: "assets/img/reel/ftc-voci-squadre.webp",
-    link: "https://www.instagram.com/reel/DdoHel6iSPL/",
-    views: "",
-    likes: ""
-  },
-  {
-    titolo: "«Cosa ti viene in mente pensando a FTC?»",
-    cliente: "FTC Italy",
-    categoria: "reel",
-    formato: "reel",
-    piattaforma: "instagram",
-    img: "assets/img/reel/ftc-cosa-pensi.webp",
-    link: "https://www.instagram.com/reel/DdZBsq5BeFI/",
-    views: "",
-    likes: ""
+    video: "assets/video/reel/fina-trailer.mp4",
+    link: "https://www.instagram.com/reel/DM5F9ELNgcI/"
   },
   {
     titolo: "Come ho vinto contro Carlo Pedersoli Jr",
     cliente: "Francesco Fina",
     categoria: "reel",
+    priorita: 2,
     formato: "reel",
     piattaforma: "instagram",
     img: "assets/img/reel/fina-pedersoli.webp",
-    link: "https://www.instagram.com/reel/DLw_sr8NCYL/",
-    views: "",
-    likes: ""
+    video: "assets/video/reel/fina-pedersoli.mp4",
+    link: "https://www.instagram.com/reel/DLw_sr8NCYL/"
   },
   {
-    titolo: "Nemmeno Spider-Man resiste a FTC 2027",
-    cliente: "FTC Italy",
-    categoria: "post",
-    formato: "post",
+    titolo: "Sparring highlights",
+    cliente: "Francesco Fina",
+    categoria: "reel",
+    priorita: 3,
+    formato: "reel",
     piattaforma: "instagram",
-    img: "assets/img/reel/post-ftc-spiderman.webp",
-    link: "https://www.instagram.com/p/DbsftPlAjjx/",
-    views: "",
-    likes: ""
+    img: "assets/img/reel/fina-sparring.webp",
+    video: "assets/video/reel/fina-sparring.mp4",
+    link: "https://www.instagram.com/reel/DMVRK5bN7nL/"
   },
   {
     titolo: "Come battere il tuo sparring partner",
     cliente: "Francesco Fina",
     categoria: "reel",
+    priorita: 4,
     formato: "reel",
     piattaforma: "instagram",
     img: "assets/img/reel/fina-tecnica.webp",
-    link: "https://www.instagram.com/reel/DMnEYA4NfHk/",
-    views: "",
-    likes: "132"
+    video: "assets/video/reel/fina-tecnica.mp4",
+    link: "https://www.instagram.com/reel/DMnEYA4NfHk/"
+  },
+  {
+    titolo: "«Il vero nemico è quello allo specchio»",
+    cliente: "Francesco Fina",
+    categoria: "reel",
+    priorita: 4,
+    formato: "reel",
+    piattaforma: "instagram",
+    img: "assets/img/reel/fina-specchio.webp",
+    video: "assets/video/reel/fina-specchio.mp4",
+    link: "https://www.instagram.com/reel/DKo5dveN9R8/"
+  },
+  {
+    titolo: "Scrittura: «Quante volte hai provato a scrivere»",
+    cliente: "Ass. CineLAB",
+    categoria: "reel",
+    priorita: 1,
+    formato: "reel",
+    piattaforma: "instagram",
+    img: "assets/img/reel/scrittura.webp",
+    video: "assets/video/reel/scrittura.mp4",
+    link: "https://www.instagram.com/reel/DWJ4kZgiFif/"
+  },
+  {
+    titolo: "Recitazione: «Quanto ci credevamo?»",
+    cliente: "Ass. CineLAB",
+    categoria: "reel",
+    priorita: 2,
+    formato: "reel",
+    piattaforma: "instagram",
+    img: "assets/img/reel/recitazione.webp",
+    video: "assets/video/reel/recitazione.mp4",
+    link: "https://www.instagram.com/reel/DUV669hiAGA/"
+  },
+  {
+    titolo: "Cortometraggio: cosa significa oggi",
+    cliente: "Ass. CineLAB",
+    categoria: "reel",
+    priorita: 3,
+    formato: "reel",
+    piattaforma: "instagram",
+    img: "assets/img/reel/cortometraggio.webp",
+    video: "assets/video/reel/cortometraggio.mp4",
+    link: "https://www.instagram.com/reel/DVWZu6TCM4R/"
+  },
+  {
+    titolo: "Laboratorio: «Scrivere con il corpo»",
+    cliente: "Ass. CineLAB",
+    categoria: "reel",
+    priorita: 4,
+    formato: "reel",
+    piattaforma: "instagram",
+    img: "assets/img/reel/scrivere-col-corpo.webp",
+    video: "assets/video/reel/scrivere-col-corpo.mp4",
+    link: "https://www.instagram.com/reel/DWjhkL_iGkC/"
+  },
+  {
+    titolo: "Trailer dell'evento",
+    cliente: "FTC Italy",
+    categoria: "reel",
+    priorita: 1,
+    formato: "reel",
+    piattaforma: "instagram",
+    img: "assets/img/reel/trailer-evento.webp",
+    video: "assets/video/reel/trailer-evento.mp4",
+    link: "https://www.instagram.com/reel/DXW_H2GghFy/"
+  },
+  {
+    titolo: "«Cosa ti viene in mente pensando a FTC?»",
+    cliente: "FTC Italy",
+    categoria: "reel",
+    priorita: 2,
+    formato: "reel",
+    piattaforma: "instagram",
+    img: "assets/img/reel/ftc-cosa-pensi.webp",
+    video: "assets/video/reel/ftc-cosa-pensi.mp4",
+    link: "https://www.instagram.com/reel/DdZBsq5BeFI/"
   },
   {
     titolo: "I robot in gara",
     cliente: "FTC Italy",
     categoria: "reel",
+    priorita: 3,
     formato: "reel",
     piattaforma: "instagram",
     img: "assets/img/reel/robot.webp",
-    link: "https://www.instagram.com/reel/DXt2tIOh5rN/",
-    views: "",
-    likes: "102"
+    video: "assets/video/reel/robot.mp4",
+    link: "https://www.instagram.com/reel/DXt2tIOh5rN/"
+  },
+  {
+    titolo: "Le voci delle squadre al reveal",
+    cliente: "FTC Italy",
+    categoria: "reel",
+    priorita: 4,
+    formato: "reel",
+    piattaforma: "instagram",
+    img: "assets/img/reel/ftc-voci-squadre.webp",
+    video: "assets/video/reel/ftc-voci-squadre.mp4",
+    link: "https://www.instagram.com/reel/DdoHel6iSPL/"
+  },
+  {
+    titolo: "Imagine if FTC Euros were real",
+    cliente: "FTC Italy",
+    categoria: "post",
+    priorita: 1,
+    formato: "post",
+    piattaforma: "instagram",
+    img: "assets/img/reel/post-ftc-euros.webp",
+    link: "https://www.instagram.com/p/DbauLwiglLl/"
   },
   {
     titolo: "Winner of the FTC Judge's Choice Award",
     cliente: "FTC Italy",
     categoria: "post",
+    priorita: 2,
     formato: "post",
     piattaforma: "instagram",
     img: "assets/img/reel/post-winner.webp",
-    link: "https://www.instagram.com/p/DZ0LVRFiq1I/",
-    views: "",
-    likes: ""
-  },
-  {
-    titolo: "Il villaggio della competizione",
-    cliente: "FTC Italy",
-    categoria: "post",
-    formato: "post",
-    piattaforma: "instagram",
-    img: "assets/img/reel/post-collage.webp",
-    link: "https://www.instagram.com/p/Daxzopagp8V/",
-    views: "",
-    likes: ""
+    link: "https://www.instagram.com/p/DZ0LVRFiq1I/"
   },
   {
     titolo: "Join the FTC Group",
     cliente: "FTC Italy",
     categoria: "post",
+    priorita: 3,
     formato: "post",
     piattaforma: "instagram",
     img: "assets/img/reel/post-join-ftc.webp",
-    link: "https://www.instagram.com/p/DaVd3-DC0eQ/",
-    views: "",
-    likes: ""
+    link: "https://www.instagram.com/p/DaVd3-DC0eQ/"
+  },
+  {
+    titolo: "Il villaggio della competizione",
+    cliente: "FTC Italy",
+    categoria: "post",
+    priorita: 4,
+    formato: "post",
+    piattaforma: "instagram",
+    img: "assets/img/reel/post-collage.webp",
+    link: "https://www.instagram.com/p/Daxzopagp8V/"
+  },
+  {
+    titolo: "Nemmeno Spider-Man resiste a FTC 2027",
+    cliente: "FTC Italy",
+    categoria: "post",
+    priorita: 4,
+    formato: "post",
+    piattaforma: "instagram",
+    img: "assets/img/reel/post-ftc-spiderman.webp",
+    link: "https://www.instagram.com/p/DbsftPlAjjx/"
   },
   {
     titolo: "Passione, innovazione, amicizia",
     cliente: "FTC Italy",
     categoria: "post",
+    priorita: 5,
     formato: "post",
     piattaforma: "instagram",
     img: "assets/img/reel/post-ftc-valori.webp",
-    link: "https://www.instagram.com/p/DaA3d6Lgr-y/",
-    views: "",
-    likes: ""
+    link: "https://www.instagram.com/p/DaA3d6Lgr-y/"
   }
 ];
 
 
 /* ---------------------------------------------------------
-   2) SITI WEB
+   3) SITI WEB
    ---------------------------------------------------------
-   stato  : "online" | "in corso" | "archiviato"
-   wide   : true  → la card occupa tutta la larghezza (in evidenza)
-   tags   : lascia [] se non vuoi le etichette sotto la descrizione
-   img    : screenshot del sito, es. "assets/img/web/nome.jpg"
-   link   : URL del sito ("#" se non ancora pubblico)
+   stato   : "online" | "coming soon" | "in corso" | "archiviato"
+   img     : prima schermata da computer (16:10), si vede finché il video non parte
+   video   : registrazione dello scroll del sito da computer ("" se non c'è)
+   mobile, videoMobile : gli stessi due file, in versione telefono ("" se non ci sono)
+             accanto a ogni video servono anche le copie ".av1.mp4" (più leggera),
+             "-piccolo.mp4" e "-piccolo.av1.mp4" (per chi guarda dal telefono)
+   link    : indirizzo del sito
 --------------------------------------------------------- */
 const SITI = [
   {
     titolo: "12100 Cycling Studio",
-    anno: "2026",
-    descrizione: "Sito per il bike shop e officina di Cuneo. Online la pagina di attesa con contatti e identità visiva; catalogo, officina e prenotazione dei tagliandi sono in costruzione.",
-    tags: [],
+    anno: "",
+    descrizione: "Sito web completo per un bike shop e officina di Cuneo: presentazione delle biciclette, dei marchi trattati, del metodo di lavoro e sistema di prenotazione in officina tramite WhatsApp. Un progetto su misura, curato nella struttura, nella grafica e nell’esperienza utente.",
     url: "12100cyclingstudio.it",
     link: "https://12100cyclingstudio.it/",
-    img: "assets/img/web/12100-cycling-studio.jpg",
-    stato: "in corso",
-    wide: true
+    img: "assets/img/web/12100-sito-desktop.webp",
+    video: "assets/video/12100-desktop.mp4",
+    mobile: "assets/img/web/12100-sito-mobile.webp",
+    videoMobile: "assets/video/12100-mobile.mp4",
+    stato: "coming soon"
   }
 ];

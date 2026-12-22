@@ -3,251 +3,198 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Andrea Mariotti — Web Designer & Content Creator</title>
+<title>Andrea Mariotti, web designer e content creator</title>
 <meta name="description" content="Portfolio di Andrea Mariotti: siti web su misura, reel e contenuti social per progetti, brand e imprese.">
-<meta name="theme-color" content="#161515">
-<!-- se un giorno prendi un dominio tuo, cambia questo indirizzo e quello di og:url qui sotto -->
-<!-- icona della scheda: lo stesso marchio della navbar -->
-<link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
+<meta name="theme-color" content="#2340FF">
+<link rel="icon" href="assets/img/icona-bianca.svg" type="image/svg+xml">
+<!-- se un giorno prendi un dominio tuo, cambia questo indirizzo, og:url e og:image -->
 <link rel="canonical" href="https://andrea-mariotticv.github.io/">
 
-<!-- Open Graph -->
 <meta property="og:type" content="website">
-<meta property="og:title" content="Andrea Mariotti — Web Designer & Content Creator">
+<meta property="og:title" content="Andrea Mariotti, web designer e content creator">
 <meta property="og:description" content="Siti web su misura, reel e contenuti social per progetti, brand e imprese.">
 <meta property="og:locale" content="it_IT">
 <meta property="og:url" content="https://andrea-mariotticv.github.io/">
+<meta property="og:image" content="https://andrea-mariotticv.github.io/assets/img/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 
-<!-- I font stanno dentro al sito: nessuna chiamata a Google, nessun dato
-     di chi ti visita esce da qui. Vedi assets/css/font.css -->
-<link rel="stylesheet" href="assets/css/font.css">
-<link rel="stylesheet" href="assets/css/style.css">
+<link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/style.css?v=26">
 
 <script type="application/ld+json">
 {
   "@context":"https://schema.org",
   "@type":"Person",
   "name":"Andrea Mariotti",
-  "jobTitle":"Web Designer & Content Creator",
+  "jobTitle":"Web designer e content creator",
   "email":"mailto:andrea.mariotticn@icloud.com",
   "telephone":"+393319888906",
+  "url":"https://andrea-mariotticv.github.io/",
+  "sameAs":["https://www.linkedin.com/in/andrea-mariotti-120887224"],
   "address":{"@type":"PostalAddress","addressCountry":"IT"},
-  "knowsAbout":["Web Design","Social Media Management","Content Creation","Webflow"]
+  "knowsAbout":["Web design","Social media management","Content creation","Webflow"]
 }
 </script>
 </head>
 <body>
+<a class="skip" href="#reel">Vai ai lavori</a>
 
-<!-- ===================== NAV ===================== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="am" viewBox="0 0 66 48"><path d="M0 48 28 0h10l28 48H55L33 10.29 11 48Z"/><path d="M17 22h32v9H17z"/><path d="M26 31h14l-3 17h-8Z"/></symbol>
+  <symbol id="giu" viewBox="0 0 24 24"><path d="M12 4v15m-7-7 7 7 7-7"/></symbol>
+  <symbol id="su" viewBox="0 0 24 24"><path d="M12 20V5m-7 7 7-7 7 7"/></symbol>
+  <symbol id="fuori" viewBox="0 0 24 24"><path d="M6 18 18 6M8 6h10v10"/></symbol>
+  <symbol id="allarga" viewBox="0 0 24 24"><path d="M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5"/></symbol>
+</svg>
+
+<!-- ============ NAVIGAZIONE ============ -->
 <header class="nav" id="nav">
-  <div class="wrap nav__inner">
-    <a class="logo" href="#home" aria-label="Andrea Mariotti — home">
-      <img class="logo__mark" src="assets/img/logo.svg" alt="" width="41" height="30">
-    </a>
-
-    <nav class="nav__links" aria-label="Navigazione principale">
-      <a class="nav__link" href="#chi-sono">Chi sono</a>
-      <a class="nav__link" href="#contenuti">Contenuti</a>
-      <a class="nav__link" href="#siti">Siti web</a>
-      <a class="btn btn--primary nav__cta" href="#contatti" data-magnet>Contattami</a>
-    </nav>
-
-    <button class="nav__burger" id="burger" aria-label="Apri il menu" aria-expanded="false" aria-controls="menu">
-      <span></span><span></span><span></span>
-    </button>
-  </div>
+  <a class="nav__logo" href="#home" aria-label="Andrea Mariotti, torna all'inizio"><svg><use href="#am"/></svg></a>
+  <nav class="nav__links" aria-label="Navigazione principale">
+    <a href="#reel">Reel e post</a>
+    <a href="#siti">Siti web</a>
+    <a href="#chi-sono">Chi sono</a>
+    <a class="nav__cta" href="#contatti">Scrivimi</a>
+  </nav>
+  <button class="nav__open" id="apriMenu" type="button" aria-haspopup="dialog">Menu</button>
 </header>
 
-<!-- ===================== MENU MOBILE ===================== -->
-<div class="menu" id="menu">
-  <div class="blob blob--soft blob--cyan float" style="width:60vw;aspect-ratio:1;top:-10%;right:-25%"></div>
-  <div class="blob blob--soft blob--green float float--rev" style="width:50vw;aspect-ratio:1;bottom:-15%;left:-20%"></div>
-  <nav class="menu__list" aria-label="Navigazione mobile">
-    <a class="menu__link" href="#chi-sono"   style="animation-delay:.06s"><span>01</span>Chi sono</a>
-    <a class="menu__link" href="#contenuti"  style="animation-delay:.12s"><span>02</span>Contenuti</a>
-    <a class="menu__link" href="#siti"       style="animation-delay:.18s"><span>03</span>Siti web</a>
-    <a class="menu__link" href="#contatti"   style="animation-delay:.24s"><span>04</span>Contatti</a>
-  </nav>
-  <div class="menu__foot">
-    <a href="mailto:andrea.mariotticn@icloud.com">andrea.mariotticn@icloud.com</a>
-    <a href="tel:+393319888906">+39 331 988 8906</a>
+<dialog class="menu" id="menu" aria-label="Menu">
+  <div class="menu__top">
+    <svg class="menu__logo" aria-hidden="true"><use href="#am"/></svg>
+    <button type="button" id="chiudiMenu">Chiudi</button>
   </div>
-</div>
+  <nav class="menu__links" aria-label="Navigazione">
+    <a href="#reel">Reel e post</a>
+    <a href="#siti">Siti web</a>
+    <a href="#chi-sono">Chi sono</a>
+    <a href="#contatti">Contatti</a>
+  </nav>
+  <p class="menu__foot">
+    <a href="mailto:andrea.mariotticn@icloud.com">andrea.mariotticn@icloud.com</a><br>
+    <a href="tel:+393319888906">+39 331 988 8906</a>
+  </p>
+</dialog>
 
 <main>
 
-<!-- ===================== HERO (sequenza 3D a scorrimento) ===================== -->
-<section class="hero" id="home">
-  <div class="hero__scroll" id="heroScroll">
-    <div class="hero__stage" id="heroStage">
+<!-- ============ APERTURA ============
+     Una striscia di lavori da bordo a bordo. Il riquadro al centro passa da 9:16 (reel)
+     a 16:9 (sito) e il nome si allarga o si alza per riempire lo spazio che resta.
+     Quali lavori si vedono lo decide APERTURA in assets/js/data.js -->
+<section class="hero tone" id="home" data-tone style="--bg:#2340FF;--fg:#FFFFFF">
+  <h1 class="sr">Andrea Mariotti, web designer e content creator</h1>
 
-      <!-- aloni fermi sul fondo -->
-      <div class="hero__amb" aria-hidden="true">
-        <div class="blob blob--soft blob--teal float a1"></div>
-        <div class="blob blob--soft blob--blue float float--slow float--rev a2"></div>
-        <div class="blob blob--soft blob--lime drift a3"></div>
-      </div>
+  <div class="hero__intro">
+    <p class="hero__role">Web designer e content creator</p>
+    <p class="hero__text">Creo reel e post per brand, progetti e imprese, curando ogni fase del processo creativo, dall’ideazione alla pubblicazione. Progetto anche siti web su misura.</p>
+  </div>
 
-      <div class="hero__3d" id="hero3d">
-        <!-- palline, preview e parole: generate da main.js -->
-        <div class="hero__field" id="heroField" aria-hidden="true"></div>
+  <div class="hero__side">
+    <a class="hero__go" id="vai" href="#reel"><span>Guarda i reel</span><svg aria-hidden="true"><use href="#giu"/></svg></a>
+    <div class="switch" role="group" aria-label="Scegli il formato">
+      <button type="button" data-t="0" aria-pressed="true"><i class="shape shape--v"></i>Reel</button>
+      <button type="button" data-t="1" aria-pressed="false"><i class="shape shape--h"></i>Siti</button>
+    </div>
+  </div>
 
-        <!-- il titolo resta fermo al centro della hero; alla fine della
-             sezione si sbriciola in tanti cocci e la scena va in dissolvenza -->
-        <div class="hero__center">
-          <h1 class="h-display hero__name" id="heroName" aria-label="Andrea Mariotti">
-            <span class="hero__line l1">Andrea</span>
-            <span class="hero__line l2">Mariotti</span>
-          </h1>
-        </div>
-      </div>
+  <div class="hero__stage" id="palco" aria-hidden="true">
+    <div class="strip" id="striscia"></div>
+    <div class="frame" id="riquadro">
+      <div class="frame__site" id="sito"></div>
+      <span class="sel"></span>
+      <span class="frame__grip"><svg><use href="#allarga"/></svg></span>
+      <span class="frame__tag" id="misura">9:16</span>
+    </div>
+    <div class="hero__name" id="nome"><span class="word">Andrea</span><span class="word">Mariotti</span></div>
+  </div>
+</section>
 
-      <a class="scroll-cue" href="#chi-sono" id="scrollCue"><i aria-hidden="true"></i> Scorri</a>
+<!-- ============ VERTICALE: REEL E POST ============ -->
+<section class="chapter tone" id="reel" data-tone style="--bg:#FFFFFF;--fg:#0C0D12">
+  <h2 class="fit fit--v" data-fit data-from="125" data-to="62">Verticale</h2>
+  <div class="chapter__text">
+    <p class="lead">Reel e post realizzati per le pagine che ho gestito e per i progetti a cui ho partecipato.</p>
+  </div>
+</section>
+
+<div id="clienti"><!-- sezioni generate da assets/js/data.js --></div>
+
+<!-- ============ ORIZZONTALE: SITI ============ -->
+<section class="chapter tone" id="siti" data-tone style="--bg:#FFFFFF;--fg:#0C0D12">
+  <h2 class="fit fit--h" data-fit data-from="62" data-to="125">Orizzontale</h2>
+  <div class="chapter__text">
+    <p class="lead">Siti web che partono dalle persone che li useranno.</p>
+  </div>
+</section>
+
+<div id="listaSiti"><!-- generata da assets/js/data.js --></div>
+
+<!-- ============ CHI SONO ============ -->
+<section class="about tone" id="chi-sono" data-tone style="--bg:#FFFFFF;--fg:#0C0D12">
+  <div class="about__top">
+    <div>
+      <h2 class="about__title">Chi sono</h2>
+      <p class="about__text" id="presentazione">Mi chiamo Andrea Mariotti, studio Scienze della Comunicazione e lavoro ogni giorno su due fronti che si parlano: il web design e i contenuti social.</p>
+    </div>
+    <div class="portrait" id="ritratto">
+      <div class="portrait__box"><span class="sel" aria-hidden="true"></span></div>
+      <div class="portrait__clip"><img src="assets/img/andrea.webp" width="675" height="900" alt="Ritratto di Andrea Mariotti" loading="lazy" decoding="async"></div>
+    </div>
+  </div>
+
+  <div class="offer">
+    <div class="offer__v">
+      <h3>Contenuti social</h3>
+      <ul>
+        <li>Ideazione</li><li>Riprese</li><li>Montaggio</li><li>Copy</li><li>Gestione pagine</li>
+      </ul>
+      <p>Reel e post pensati per fermare il pollice e raccontare un brand con una voce chiara.</p>
+    </div>
+    <div class="offer__h">
+      <h3>Siti web</h3>
+      <ul>
+        <li>Struttura</li><li>Design</li><li>Sviluppo</li><li>Messa online</li>
+      </ul>
+      <p>Per progetti e imprese, dal primo schizzo alla pubblicazione.</p>
+    </div>
+    <dl class="stats">
+      <div><dd>15+</dd><dt>progetti realizzati</dt></div>
+      <div><dd>3</dd><dt>realtà seguite</dt></div>
+      <div><dd>3</dd><dt>anni di esperienza</dt></div>
+    </dl>
+    <div class="tools">
+      <h3>Cosa uso</h3>
+      <ul>
+        <li class="tools__h"><b>Figma</b></li>
+        <li class="tools__v"><b>DaVinci Resolve</b></li>
+        <li class="tools__m"><b id="misto">IA generativa</b></li>
+      </ul>
     </div>
   </div>
 </section>
 
-<!-- ===================== CHI SONO ===================== -->
-<section class="section" id="chi-sono">
-  <div class="wrap">
-    <div class="about__grid">
+<!-- ============ CONTATTI ============ -->
+<section class="contact tone" id="contatti" aria-label="Contatti" data-tone style="--bg:#2340FF;--fg:#FFFFFF">
+  <a class="contact__mail" href="mailto:andrea.mariotticn@icloud.com"><span class="fit fit--mail" data-fit data-from="62" data-to="112" data-small="62">andrea.mariotticn@icloud.com</span></a>
 
-      <div class="portrait reveal">
-        <div class="blob blob--cyan float b1" aria-hidden="true"></div>
-        <div class="blob blob--lime float float--rev b2" aria-hidden="true"></div>
-        <div class="portrait__stage" id="portrait">
-          <!-- La foto si imposta da assets/js/data.js (costante FOTO) -->
-          <div class="portrait__ring" aria-hidden="true"></div>
-          <span class="portrait__fallback" aria-hidden="true">AM</span>
-        </div>
-        
-      </div>
+  <ul class="contact__links">
+    <li><button type="button" id="copia" aria-live="polite">Copia l'indirizzo</button></li>
+    <li><a href="tel:+393319888906">+39 331 988 8906</a></li>
+    <li><a href="https://www.linkedin.com/in/andrea-mariotti-120887224" target="_blank" rel="noopener">LinkedIn<svg aria-hidden="true"><use href="#fuori"/></svg></a></li>
+  </ul>
 
-      <div class="bio">
-        <h2 class="section-title" data-anim="rise">Ciao<span class="hi">&nbsp;👋</span></h2>
-        <p data-anim="fade">
-          Mi chiamo <strong>Andrea Mariotti</strong>, studio <strong>Scienze della Comunicazione</strong>
-          e lavoro ogni giorno su due fronti che si parlano: il <strong>web design</strong> e i
-          <strong>contenuti social</strong>.
-        </p>
-        <p data-anim="fade">
-          Realizzo <strong>siti web</strong> per progetti e imprese, dal primo schizzo alla messa online.
-          In parallelo mi occupo di <strong>gestione pagine social</strong>: ideo, giro e monto
-          <strong>reel e post</strong> pensati per fermare il pollice e raccontare un brand con una voce chiara.
-        </p>
-
-        <div class="stats">
-          <div class="stat reveal"><div class="stat__num"><span data-count="15" data-suffix="+">15+</span></div><div class="stat__lab">Progetti realizzati</div></div>
-          <div class="stat reveal" data-d="1"><div class="stat__num"><span data-count="3" data-suffix="">3</span></div><div class="stat__lab">Realtà seguite</div></div>
-          <div class="stat reveal" data-d="2"><div class="stat__num"><span data-count="3" data-suffix="">3</span></div><div class="stat__lab">Anni di esperienza</div></div>
-        </div>
-      </div>
-
-    </div>
-
-</section>
-
-<!-- ===================== CONTENUTI SOCIAL ===================== -->
-<section class="section" id="contenuti">
-  <div class="wrap">
-    <div class="section-head">
-      <div>
-        <h2 class="section-title" data-anim="rise">I contenuti<br>che <span class="text-grad">realizzo</span></h2>
-      </div>
-      <p data-anim="fade">
-        Reel e post prodotti per progetti personali e pagine che gestisco.
-        Ideazione, riprese, montaggio e copy: tutto in casa.
-      </p>
-    </div>
-
-    <div class="filters reveal" id="reelFilters" role="group" aria-label="Filtra i contenuti"></div>
-    <p class="swipe-hint reveal" aria-hidden="true">Scorri <span>&rarr;</span></p>
-    <div class="reels" id="reelsGrid"></div>
-  </div>
-</section>
-
-<!-- ===================== SITI WEB ===================== -->
-<section class="section" id="siti">
-  <div class="wrap">
-    <div class="section-head">
-      <div>
-        <h2 class="section-title" data-anim="rise">I siti web<br>che <span class="text-grad">costruisco</span></h2>
-      </div>
-      <p data-anim="fade">
-        Ogni progetto parte dalle persone che lo useranno: struttura chiara, caricamento rapido
-        e un design che resta addosso. Responsive di default.
-      </p>
-    </div>
-
-    <div class="works" id="worksGrid"></div>
-  </div>
-</section>
-
-<!-- ===================== CONTATTI ===================== -->
-<section class="section contact" id="contatti">
-  <div class="blob blob--soft blob--green float b1" aria-hidden="true"></div>
-  <div class="blob blob--soft blob--cyan float float--rev b2" aria-hidden="true"></div>
-
-  <div class="wrap contact__inner">
-    <h2 class="section-title contact__title" data-anim="rise">Parliamo del<br><span class="text-grad">tuo progetto</span></h2>
-    <p class="contact__sub" data-anim="fade">
-      Hai un sito da realizzare o una pagina social da far crescere?
-      Scrivimi: rispondo entro 24 ore.
-    </p>
-
-    <div class="card reveal" data-d="1" id="bizCard">
-      <div class="card__blobs" aria-hidden="true">
-        <div class="blob blob--cyan float c1"></div>
-        <div class="blob blob--green float float--rev c2"></div>
-        <div class="blob blob--blue float float--slow c3"></div>
-      </div>
-      <div class="card__inner">
-        <p class="card__name">Mariotti Andrea</p>
-        <p class="card__role">Web Designer &amp; Content Creator</p>
-
-        <div class="card__rows">
-          <a class="card__row" href="mailto:andrea.mariotticn@icloud.com">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m3 7 9 6 9-6"/></svg>
-            <div><div class="card__lab">Mail</div><div class="card__val">andrea.mariotticn@icloud.com</div></div>
-          </a>
-          <a class="card__row" href="tel:+393319888906">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h3l2 5-2.5 1.5a12 12 0 0 0 6 6L16 13l5 2v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4 5.2 2 2 0 0 1 6 3Z"/></svg>
-            <div><div class="card__lab">Telefono</div><div class="card__val">+39 331 988 8906</div></div>
-          </a>
-        </div>
-      </div>
-    </div>
-
-    <div class="socials reveal" data-d="2">
-      <a class="social" href="https://www.linkedin.com/in/andrea-mariotti-120887224" target="_blank" rel="noopener" aria-label="LinkedIn">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5A2.5 2.5 0 1 0 5 8.5a2.5 2.5 0 0 0-.02-5ZM3 9h4v12H3zM9 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.77-1.95C20.4 8.75 21 11 21 14v7h-4v-6.2c0-1.48-.03-3.38-2.06-3.38-2.06 0-2.38 1.6-2.38 3.27V21H9z"/></svg>
-      </a>
-      <a class="social" href="mailto:andrea.mariotticn@icloud.com" aria-label="Scrivimi una mail">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m3 7 9 6 9-6"/></svg>
-      </a>
-    </div>
-  </div>
+  <footer class="footer">
+    <p>© <span data-anno>2026</span> Andrea Mariotti. Tutti i diritti riservati. Progettato e sviluppato da me.</p>
+    <p>Questo sito non raccoglie dati, non usa cookie e non fa statistiche sulle visite. <a href="privacy.html">Privacy e cookie</a></p>
+    <a class="footer__up" href="#home">Torna su<svg aria-hidden="true"><use href="#su"/></svg></a>
+  </footer>
 </section>
 
 </main>
 
-<!-- ===================== FOOTER ===================== -->
-<footer class="footer">
-  <div class="wrap footer__inner reveal">
-    <p>© <span id="year">2026</span> Andrea Mariotti — Tutti i diritti riservati</p>
-    <p class="footer__nota">Questo sito è il mio curriculum online: serve solo a presentare chi sono
-      e che lavoro faccio. Non raccoglie dati, non usa cookie e non fa statistiche sulle visite.
-      <a href="privacy.html">Privacy e cookie</a></p>
-    <p>Progettato e sviluppato da me.</p>
-    <a class="to-top" href="#home">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
-      Torna su
-    </a>
-  </div>
-</footer>
-
-<script src="assets/js/data.js"></script>
-<script src="assets/js/main.js"></script>
+<noscript><p class="noscript">Per vedere i lavori serve JavaScript. Puoi comunque scrivermi a andrea.mariotticn@icloud.com.</p></noscript>
+<script src="assets/js/data.js?v=26"></script>
+<script src="assets/js/main.js?v=26"></script>
 </body>
 </html>
