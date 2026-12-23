@@ -542,6 +542,9 @@ a.cover:is(:hover,:focus-visible) .cover__foto :is(img,video){scale:1.06}
 @media (prefers-reduced-motion:no-preference) and (hover:none) and (pointer:coarse) and (max-width:700px){
   .safari.anima .client__head{align-items:start}
   .safari.anima .client__name{contain:layout size;height:calc(var(--righe,1)*.84em)}
+  /* la striscia che scorre deve essere un blocco unico, come .wall. Altrimenti Safari su iPhone tratta ogni copertina
+     come un livello a sé, e il testo lì sopra compare di colpo invece di entrare piano */
+  .safari.anima :is(.client--mosaico,.client--fila) .client__media{will-change:transform}
 }
 
 @media (prefers-reduced-motion:reduce){
