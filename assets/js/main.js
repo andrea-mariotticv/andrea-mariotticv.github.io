@@ -555,9 +555,11 @@
   }
 
   /* il riquadro verde gira in continuazione: quadrato grande, orizzontale, quadrato piccolo e di nuovo grande.
-     Le tappe si calcolano una volta, poi il movimento lo porta avanti il browser: niente lavoro a ogni fotogramma */
+     Le tappe si calcolano una volta, poi il movimento lo porta avanti il browser: niente lavoro a ogni fotogramma.
+     Devono essere poche, ed esistere solo mentre la foto si vede: Safari le ripassa tutte a ogni fotogramma
+     della pagina, anche da ferme, e con centinaia di tappe andavano a scatti pure i titoli */
   if (!fermo.matches && ritratto.animate) {
-    const PAUSA = .8, CAMBIO = 1.7, PASSI = 34;
+    const PAUSA = .8, CAMBIO = 1.7, TRATTI = 8;
     const cornice = $(".portrait__box", ritratto);
     cornice.innerHTML = `<div class="gioco" aria-hidden="true"><i class="gioco__bordo"></i><i class="gioco__verde"></i></div>`;
     ritratto.insertAdjacentHTML("beforeend", `<div class="portrait__taglio" aria-hidden="true"><i></i><i></i></div>
@@ -565,20 +567,27 @@
     ritratto.classList.add("portrait--gioco");
     const [bordo, verde] = $$("i", cornice), angoli = $$(".gioco b", ritratto), lati = $$(".gioco u", ritratto);
     const taglio = $(".portrait__taglio", ritratto), fasce = $$("i", taglio), foto = $("img", ritratto);
-    /* da 0 a 1 con partenza morbida e un piccolo rimbalzo all'arrivo */
+    /* da 0 a 1 con partenza morbida e un piccolo rimbalzo all'arrivo: otto tratti, con la velocità in ogni punto */
     const molleggio = ritardo => {
-      const punti = [], dt = CAMBIO / PASSI / 20;
+      const punti = [], fini = 100, dt = CAMBIO / TRATTI / fini;
       let x = 0, v = 0;
-      for (let n = 0; n <= PASSI * 20; n++) {
-        if (n % 20 === 0) punti.push(x);
+      for (let n = 0; n <= TRATTI * fini; n++) {
+        if (n % fini === 0) punti.push({ t: n * dt, x, v });
         const a = clamp((n * dt - ritardo) / .35), arrivo = a * a * (3 - 2 * a);
         v += ((arrivo - x) * 58 - v * 9.9) * dt;
         x += v * dt;
       }
+      Object.assign(punti[TRATTI], { x: 1, v: 0 });
       return punti;
     };
+    /* la curva fra due punti: li attraversa con la velocità giusta, quindi non si vedono spigoli */
+    const curva = (p, q) => {
+      const dx = q.x - p.x, h = (q.t - p.t) / 3;
+      return Math.abs(dx) < .002 ? "linear" : `cubic-bezier(.3333,${(p.v * h / dx).toFixed(4)},.6667,${(1 - q.v * h / dx).toFixed(4)})`;
+    };
+    /* larghezza e altezza partono con un filo di ritardo l'una dall'altra: sono due movimenti separati */
     const perLargo = molleggio(0), perAlto = molleggio(.07);
-    let corse = [], attivo = false;
+    let corse = [], attivo = false, crea = () => [];
     const monta = () => {
       const { width: L, height: A, right } = ritratto.getBoundingClientRect();
       if (!L) return;
@@ -590,41 +599,65 @@
       const fuori = Math.ceil(Math.max(foto.offsetWidth, largo + 6) / 2) + 2, fascia = piccolo.d - 2 - L / 2 + fuori;
       taglio.style.left = taglio.style.right = L / 2 - fuori + "px";
       fasce.forEach(f => { f.style.width = fascia + "px"; });
-      const tappe = (...forme) => {
-        const tratti = forme.length - 1, durata = tratti * (PAUSA + CAMBIO), punti = [];
-        for (let i = 0; i < tratti; i++) {
-          const da = forme[i], a = forme[i + 1], inizio = i * (PAUSA + CAMBIO);
-          punti.push({ ...da, t: inizio / durata });
-          for (let n = 0; n < PASSI; n++) punti.push({
-            d: lerp(da.d, a.d, perLargo[n]), su: lerp(da.su, a.su, perAlto[n]), c: lerp(da.c, a.c, perLargo[n]), t: (inizio + PAUSA + CAMBIO * n / PASSI) / durata
-          });
-        }
-        return [...punti, { ...forme[tratti], t: 1 }];
+
+      const giro = [grande, orizzontale, piccolo, grande], passo = PAUSA + CAMBIO, durata = (giro.length - 1) * passo;
+      const tappe = (molla, proprieta, valore) => {
+        const punti = [];
+        giro.slice(1).forEach((a, i) => {
+          const da = giro[i], inizio = i * passo;
+          punti.push({ offset: inizio / durata, [proprieta]: valore(da) });
+          if (valore(da) === valore(a)) return;
+          for (let n = 0; n < TRATTI; n++) {
+            const k = molla[n].x, ora = { d: lerp(da.d, a.d, k), su: lerp(da.su, a.su, k), c: lerp(da.c, a.c, k) };
+            punti.push({ offset: (inizio + PAUSA + molla[n].t) / durata, [proprieta]: valore(ora), easing: curva(molla[n], molla[n + 1]) });
+          }
+        });
+        return [...punti, { offset: 1, [proprieta]: valore(giro[giro.length - 1]) }];
       };
-      const scala = m => q => `scale(${((L - 2 * q.d + m) / (L + m)).toFixed(5)},${((A - q.su + m) / (A + m)).toFixed(5)})`;
-      const sposta = (x, y) => q => `translate(${(x * q.d).toFixed(2)}px,${(y * q.su).toFixed(2)}px)`;
-      const chiudi = x => q => `translateX(${(x * (1 - q.c) * fascia).toFixed(2)}px)`;
-      const fianco = x => q => `translate(${(x * q.d).toFixed(2)}px,0) scale(1,${((A - q.su + 6) / (A + 6)).toFixed(5)})`;
-      const davanti = q => clamp((q.c - .35) / .5).toFixed(3);
-      const pezzi = [[bordo, scala(6)], [verde, scala(-2)], [angoli[0], sposta(1, 1)], [angoli[1], sposta(-1, 1)],
-        [angoli[2], sposta(1, 0)], [angoli[3], sposta(-1, 0)], [fasce[0], chiudi(-1)], [fasce[1], chiudi(1)],
-        [lati[0], fianco(1), davanti], [lati[1], fianco(-1), davanti]];
-      const giro = [grande, orizzontale, piccolo, grande], punti = tappe(...giro);
-      const tempi = { duration: (giro.length - 1) * (PAUSA + CAMBIO) * 1000, iterations: Infinity };
-      const nuove = pezzi.map(([el, forma, vedo]) => el.animate(
-        punti.map(q => ({ offset: q.t, transform: forma(q), ...(vedo && { opacity: vedo(q) }) })), tempi));
-      const ora = corse[0]?.currentTime ?? 0;
-      nuove.forEach(c => { if (!attivo) c.pause(); c.currentTime = ora; });
+      const px = n => n.toFixed(2) + "px";
+      const largoX = m => q => `${((L - 2 * q.d + m) / (L + m)).toFixed(5)} 1`;
+      const altoY = m => q => `scaleY(${((A - q.su + m) / (A + m)).toFixed(5)})`;
+      const lungoX = x => q => `${px(x * q.d)} 0px`;
+      const lungoY = q => `translateY(${px(q.su)})`;
+      const chiudi = x => q => `translateX(${px(x * (1 - q.c) * fascia)})`;
+      const pezzi = [
+        [bordo, perLargo, "scale", largoX(6)], [bordo, perAlto, "transform", altoY(6)],
+        [verde, perLargo, "scale", largoX(-2)], [verde, perAlto, "transform", altoY(-2)],
+        ...angoli.map((el, i) => [el, perLargo, "translate", lungoX(i % 2 ? -1 : 1)]),
+        ...angoli.slice(0, 2).map(el => [el, perAlto, "transform", lungoY]),
+        ...fasce.map((el, i) => [el, perLargo, "transform", chiudi(i ? 1 : -1)]),
+        ...lati.map((el, i) => [el, perLargo, "translate", lungoX(i ? -1 : 1)]),
+        ...lati.map(el => [el, perAlto, "transform", altoY(6)])
+      ];
+      /* i lati neri compaiono mentre le fasce si chiudono, e spariscono mentre si riaprono */
+      const quando = (i, k) => {
+        const n = perLargo.findIndex(q => q.x >= k), p = perLargo[n - 1], q = perLargo[n];
+        return (i * passo + PAUSA + lerp(p.t, q.t, (k - p.x) / (q.x - p.x))) / durata;
+      };
+      const davanti = [[0, 0], [quando(1, .35), 0], [quando(1, .85), 1], [quando(2, .15), 1], [quando(2, .65), 0], [1, 0]]
+        .map(([offset, opacity]) => ({ offset, opacity }));
+
+      /* da fermo sta sul quadrato grande, senza nessuna animazione in piedi */
+      pezzi.forEach(([el, , proprieta, valore]) => { el.style[proprieta] = valore(grande); });
+      const tempi = { duration: durata * 1000, iterations: Infinity };
+      crea = () => [
+        ...pezzi.map(([el, molla, proprieta, valore]) => el.animate(tappe(molla, proprieta, valore), tempi)),
+        ...lati.map(el => el.animate(davanti, tempi))
+      ];
+      if (!attivo) return;
+      const ora = corse[0] ? corse[0].currentTime : 0;
       corse.forEach(c => c.cancel());
-      corse = nuove;
+      corse = crea();
+      corse.forEach(c => { c.currentTime = ora; });
     };
     new ResizeObserver(monta).observe(ritratto);
-    /* parte quando il ritratto si vede quasi tutto, si ferma quando esce */
+    /* parte quando il ritratto si vede quasi tutto; quando esce, le animazioni si tolgono */
     new IntersectionObserver(voci => {
       const v = voci[voci.length - 1], si = v.isIntersecting && (attivo || v.intersectionRatio >= .6);
       if (si === attivo) return;
       attivo = si;
-      corse.forEach(c => (si ? c.play() : c.pause()));
+      corse.forEach(c => c.cancel());
+      corse = si ? crea() : [];
     }, { threshold: [0, .6] }).observe(ritratto);
   }
 
