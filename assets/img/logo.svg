@@ -4,8 +4,9 @@
        Il triangolo con la traversa e' la A. Sotto la traversa scende un
        terzo piede: insieme alle due gambe della A appoggia tre volte sulla
        linea di base, com'e' una M, e i due vuoti ai lati restano aperti.
-       Tre pezzi soli, nessun font, nessun fondo: riempito con il gradiente
-       del brand (verde - ciano - blu). -->
+       Un tracciato unico, cosi' fra la A e la M non resta nessuna fessura.
+       Nessun font, nessun fondo: riempito con il gradiente del brand
+       (verde - ciano - blu). -->
   <defs>
     <linearGradient id="am-brand" x1="0" y1="0" x2="66" y2="48" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#2BE88C"/>
@@ -13,12 +14,5 @@
       <stop offset="1" stop-color="#2B6BFF"/>
     </linearGradient>
   </defs>
-  <g fill="url(#am-brand)">
-    <!-- le due gambe e il vertice -->
-    <path d="M0 48 28 0h10l28 48H55L33 10.29 11 48Z"/>
-    <!-- la traversa della A -->
-    <rect x="17" y="22" width="32" height="9"/>
-    <!-- il piede centrale: e' quello che fa la M -->
-    <path d="M26 31h14l-3 17h-8Z"/>
-  </g>
+  <path fill="url(#am-brand)" d="M0 48 28 0h10l28 48H55l-9.92-17H40l-3 17h-8l-3-17h-5.08L11 48ZM33 10.29 26.17 22h13.66Z"/>
 </svg>

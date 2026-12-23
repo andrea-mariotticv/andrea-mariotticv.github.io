@@ -491,7 +491,7 @@ a.cover:is(:hover,:focus-visible) .cover__foto :is(img,video){scale:1.06}
   .offer{grid-template-columns:minmax(0,1fr)}
   .offer__v li{font-size:23vw}
   .tools b{font-size:12.6vw}
-  .offer__h li{font-size:min(10.4vw,58px)}
+  .offer__h li{font-size:min((100vw - 70px)/8.15,58px)}     /* "Pubblicazione" riempie la riga senza uscire dal margine */
   .stats{grid-template-columns:1.5fr 1fr 1fr}
   .stats dd{font-size:21vw}
   .stats dt{font-size:15px}
