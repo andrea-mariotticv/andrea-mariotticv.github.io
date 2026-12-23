@@ -25,7 +25,7 @@
   const fontiReel = src => fonti(src, "05");
   const fontiSito = src => fonti(telefono ? src.replace(/\.mp4$/, "-piccolo.mp4") : src, "09");
 
-  let avviati = false, inCarico = false;
+  let avviati = false, inCarico = false, entrata = -1e4;   /* entrata = quando è comparso l'ultimo pezzo di pagina */
   const dopo = [];                                     /* chi vuole sapere quando si può caricare il prossimo */
   const avanti = () => { if (avviati) dopo.forEach(f => f()); };
   /* el.reel = il file, el.vai = deve andare adesso, el.film = il video, se c'è */
@@ -664,11 +664,19 @@
   /* nelle sezioni vanno i reel che si vedono; quelli rimasti lontani si tolgono */
   if (conVideo) {
     const reel = $$(".cover__foto[data-reel]");
+    /* in Safari ogni video che parte ferma la pagina per un attimo: da PC aspettano che testi e copertine
+       siano entrati, e fra uno e l'altro si lascia respirare la pagina. Intanto si vede la copertina */
+    const calma = /^Apple/.test(navigator.vendor) && !colDito;
+    let finito = -1e4, attende = 0;
     const prossimo = () => {
+      clearTimeout(attende);
       const el = !inCarico && reel.find(x => x.vai && !x.film);
-      if (el) carica(el);
+      if (!el) return;
+      const manca = calma ? Math.max(entrata + 1500, finito + 120) - performance.now() : 0;
+      if (manca > 0) attende = setTimeout(prossimo, manca);
+      else carica(el);
     };
-    dopo.push(prossimo);
+    dopo.push(() => { finito = performance.now(); prossimo(); });
     const guarda = (margine, fai) => {
       const occhio = new IntersectionObserver(voci => { voci.forEach(v => fai(v.target.firstElementChild, v.isIntersecting)); if (avviati) prossimo(); }, { rootMargin: margine });
       reel.forEach(el => occhio.observe(el.parentElement));
@@ -762,6 +770,7 @@
       const r = el.getBoundingClientRect();
       if (r.top > H * .86) return true;
       el.classList.add("visto");
+      entrata = performance.now();
       if (el.classList.contains("stats")) $$("dd", el).forEach(conta);
       return false;
     });
