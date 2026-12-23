@@ -25,11 +25,44 @@
   const fontiReel = src => fonti(src, "05");
   const fontiSito = src => fonti(telefono ? src.replace(/\.mp4$/, "-piccolo.mp4") : src, "09");
 
-  /* in Safari ogni video che parte può fermare la pagina per un attimo: da PC partono solo a movimenti finiti */
-  const calma = /^Apple/.test(navigator.vendor) && !colDito;
+  /* in Safari ogni video che parte può fermare la pagina per un attimo: partono solo a movimenti finiti */
+  const calma = /^Apple/.test(navigator.vendor);
+  /* e i movimenti passano da variabili registrate: il perché è nel capitolo "Safari" di style.css */
+  const safari = calma && "registerProperty" in CSS;
+  document.documentElement.classList.toggle("safari", safari);
   let avviati = false, inCarico = false, entrata = -1e4;   /* entrata = quando è comparso l'ultimo pezzo di pagina */
   const dopo = [];                                     /* chi vuole sapere quando si può caricare il prossimo */
   const avanti = () => { if (avviati) dopo.forEach(f => f()); };
+  /* con "calma" i video non si toccano mentre sta entrando qualcosa: anche mettere in pausa quelli lasciati indietro
+     può far saltare il testo che compare in quel momento. Quelli nuovi aspettano pure che lo scorrimento sia fermo.
+     quiete() = quanti millisecondi mancano; chi scorre senza mai fermarsi aspetta al massimo tre secondi */
+  let mosso = -1e4, partenza = -1e4, turno = 0;
+  if (calma) addEventListener("scroll", () => {
+    const ora = performance.now();
+    if (ora - mosso > 350) partenza = ora;
+    mosso = ora;
+  }, { passive: true });
+  let cambiando = () => false;                         /* vero mentre la hero passa da Reel a Siti */
+  const quiete = nuovo => !calma ? 0 : cambiando() ? 100
+    : Math.max(entrata + (nuovo ? 1500 : 1200), nuovo ? Math.min(mosso + 350, partenza + 3000) : 0) - performance.now();
+  /* poi(chi, cosa): un lavoro alla volta, quando c'è quiete. Per ognuno vale l'ultima richiesta */
+  const faccende = new Map();
+  const sbriga = () => {
+    turno = 0;
+    const manca = quiete();
+    if (manca <= 0) {
+      const [chi, cosa] = faccende.entries().next().value;
+      faccende.delete(chi);
+      cosa();
+    }
+    if (faccende.size && !turno) turno = setTimeout(sbriga, Math.max(manca, 60));
+  };
+  const poi = (chi, cosa) => {
+    if (!calma) return cosa();
+    faccende.delete(chi);
+    faccende.set(chi, cosa);
+    turno ||= setTimeout(sbriga, 60);
+  };
   /* el.reel = il file, el.vai = deve andare adesso, el.film = il video, se c'è */
   const carica = async el => {
     inCarico = el;
@@ -52,6 +85,7 @@
     el.film.load();
     el.film.remove();
     el.film = null;
+    if (inCarico === el) el.basta();
   };
   if (conVideo) {
     const via = () => setTimeout(() => { avviati = true; avanti(); }, 250);
@@ -99,7 +133,7 @@
     return `
       <section class="client client--${layout} tone" data-tone style="--bg:${esc(k.sfondo)};--fg:${esc(k.testo)};--n:${Math.min(6, lista.length)};--meta:${Math.ceil(Math.min(6, lista.length) / 2)}">
         <div class="client__head">
-          <h3 class="client__name">${esc(k.titolo)}</h3>
+          <h3 class="client__name" style="--righe:${k.titolo.split("\n").length}">${esc(k.titolo)}</h3>
           <p class="client__text lead">${esc(k.descrizione)}</p>
         </div>
         <div class="client__media">${media}</div>
@@ -330,25 +364,30 @@
   const inCambio = () => calma && (presa || Math.abs(meta - t) > .002);   /* il riquadro sta passando da Reel a Siti o viceversa */
   /* un reel che finisce di prepararsi durante il cambio lo fa scattare: se è ancora a metà si toglie,
      e riparte a movimento finito. Si vedeva ancora la copertina, quindi a schermo non cambia niente */
+  cambiando = inCambio;
   const rimanda = () => {
     const el = inCarico;
     if (!inCambio() || !el || !copertine.includes(el) || !el.film || el.film.readyState > 1) return;
     togli(el);
-    el.basta();
   };
+  let riprova = 0;
   const rivedi = () => {
     if (!avviati || !box) return;
     const coperto = meta > .5, passo = lerp(box.hs0, box.hs1, clamp(t)) * 9 / 16 + box.gap, raggio = box.V / 2 / passo;
     const lista = copertine.map((el, i) => ({ el, d: distanza(i) }));
+    let fermati = 0;
     for (const { el, d } of lista) {
       /* con "Siti" la copertina al centro sta sotto il sito: non serve che vada */
       el.vai = palcoInVista && !el.fuori && !(coperto && (!box.spinge || Math.abs(d) < .6));
       if (!el.film) continue;
       if (Math.abs(d) > raggio + 2.5) togli(el);
       else if (el.vai) el.film.play().catch(() => {});
-      else el.film.pause();
+      else if (palcoInVista || !calma) el.film.pause();
+      else setTimeout(() => { if (el.film && !el.vai) el.film.pause(); }, 40 * fermati++);    /* uno alla volta */
     }
     if (inCarico || !palcoInVista || inCambio() || primaIlSito) return;
+    const manca = quiete(true);
+    if (manca > 0) { clearTimeout(riprova); riprova = setTimeout(rivedi, manca); return; }
     /* prima chi si vede, poi chi sta per entrare da destra */
     const via = lista.filter(({ el, d }) => el.reel && !el.film && (el.vai || (d > 0 && d < raggio + 1.5)))
       .sort((a, b) => b.el.vai - a.el.vai || Math.abs(a.d) - Math.abs(b.d))[0];
@@ -372,9 +411,12 @@
       }
     }
     if (!si) primaIlSito = false;
-    if (scorre) si ? scorre.play().catch(() => {}) : scorre.pause();
+    if (!scorre) return;
+    if (si) scorre.play().catch(() => {});
+    else scorre.pause();
   };
-  new IntersectionObserver(voci => { palcoInVista = voci[voci.length - 1].isIntersecting; proietta(); rivedi(); riposa(); }).observe(palco);
+  /* con "calma" i reel della hero si fermano già quando ne resta in vista un quarto: subito dopo entra la prima sezione */
+  new IntersectionObserver(voci => { const v = voci[voci.length - 1]; palcoInVista = calma ? v.intersectionRatio > .25 : v.isIntersecting; $("#home").classList.toggle("hero--lontana", !palcoInVista); proietta(); rivedi(); riposa(); }, { threshold: [0, .25] }).observe(palco);
 
   const stato = () => {
     const siti = meta > .5;
@@ -628,19 +670,21 @@
 
       const giro = [grande, orizzontale, piccolo, grande], passo = PAUSA + CAMBIO, durata = (giro.length - 1) * passo;
       const tappe = (molla, proprieta, valore) => {
-        const punti = [];
+        const punti = [], metti = q => Object.fromEntries([veste(proprieta, valore(q))]);
         giro.slice(1).forEach((a, i) => {
           const da = giro[i], inizio = i * passo;
-          punti.push({ offset: inizio / durata, [proprieta]: valore(da) });
+          punti.push({ offset: inizio / durata, ...metti(da) });
           if (valore(da) === valore(a)) return;
           for (let n = 0; n < TRATTI; n++) {
             const k = molla[n].x, ora = { d: lerp(da.d, a.d, k), su: lerp(da.su, a.su, k), c: lerp(da.c, a.c, k) };
-            punti.push({ offset: (inizio + PAUSA + molla[n].t) / durata, [proprieta]: valore(ora), easing: curva(molla[n], molla[n + 1]) });
+            punti.push({ offset: (inizio + PAUSA + molla[n].t) / durata, ...metti(ora), easing: curva(molla[n], molla[n + 1]) });
           }
         });
-        return [...punti, { offset: 1, [proprieta]: valore(giro[giro.length - 1]) }];
+        return [...punti, { offset: 1, ...metti(giro[giro.length - 1]) }];
       };
       const px = n => n.toFixed(2) + "px";
+      /* in Safari la stessa tappa si scrive su una variabile: --moto-x per "scale" e "translate", --moto-y per "transform" */
+      const veste = (p, v) => !safari ? [p, v] : p === "transform" ? ["--moto-y", v] : ["--moto-x", `${p}X(${v.split(" ")[0]})`];
       const largoX = m => q => `${((L - 2 * q.d + m) / (L + m)).toFixed(5)} 1`;
       const altoY = m => q => `scaleY(${((A - q.su + m) / (A + m)).toFixed(5)})`;
       const lungoX = x => q => `${px(x * q.d)} 0px`;
@@ -661,10 +705,10 @@
         return (i * passo + PAUSA + lerp(p.t, q.t, (k - p.x) / (q.x - p.x))) / durata;
       };
       const davanti = [[0, 0], [quando(1, .35), 0], [quando(1, .85), 1], [quando(2, .15), 1], [quando(2, .65), 0], [1, 0]]
-        .map(([offset, opacity]) => ({ offset, opacity }));
+        .map(([offset, luce]) => ({ offset, [safari ? "--luce" : "opacity"]: luce }));
 
       /* da fermo sta sul quadrato grande, senza nessuna animazione in piedi */
-      pezzi.forEach(([el, , proprieta, valore]) => { el.style[proprieta] = valore(grande); });
+      pezzi.forEach(([el, , proprieta, valore]) => { el.style.setProperty(...veste(proprieta, valore(grande))); });
       const tempi = { duration: durata * 1000, iterations: Infinity };
       crea = () => [
         ...pezzi.map(([el, molla, proprieta, valore]) => el.animate(tappe(molla, proprieta, valore), tempi)),
@@ -687,6 +731,19 @@
     }, { threshold: [0, .6] }).observe(ritratto);
   }
 
+  /* le copertine arrivano con anticipo, una alla volta e mai mentre entra qualcosa:
+     caricate all'ultimo, si aprirebbero proprio insieme al testo */
+  if (calma && conVideo) {
+    const presto = async () => {
+      for (const img of $$(".cover__foto img")) {
+        while (entrata + 1200 > performance.now()) await new Promise(ok => setTimeout(ok, 120));
+        img.loading = "eager";
+        await img.decode().catch(() => {});
+      }
+    };
+    document.readyState === "complete" ? presto() : addEventListener("load", presto, { once: true });
+  }
+
   /* nelle sezioni vanno i reel che si vedono; quelli rimasti lontani si tolgono */
   if (conVideo) {
     const reel = $$(".cover__foto[data-reel]");
@@ -697,7 +754,7 @@
       clearTimeout(attende);
       const el = !inCarico && reel.find(x => x.vai && !x.film);
       if (!el) return;
-      const manca = calma ? Math.max(entrata + 1500, finito + 120) - performance.now() : 0;
+      const manca = calma ? Math.max(quiete(true), finito + 120 - performance.now()) : 0;
       if (manca > 0) attende = setTimeout(prossimo, manca);
       else carica(el);
     };
@@ -709,9 +766,14 @@
     reel.forEach(el => { el.reel = el.dataset.reel; });
     guarda("8% 0px", (el, si) => {
       el.vai = si;
-      if (el.film) si ? el.film.play().catch(() => {}) : el.film.pause();
+      if (!el.film) return;
+      if (si) el.film.play().catch(() => {});
+      else poi(el, () => { if (el.film && !el.vai) el.film.pause(); });
     });
-    guarda("150% 0px", (el, si) => { if (!si && el.film) togli(el); });
+    guarda("150% 0px", (el, si) => {
+      el.lontano = !si;
+      if (!si && el.film) poi(el, () => { if (el.film && el.lontano) togli(el); });
+    });
   }
 
   /* i post a più immagini: scorrono da soli, uno alla volta, finché non si usano le freccette */
@@ -724,6 +786,7 @@
     const procura = s => (s.chieste ??= (async () => {
       const altre = [...s.c.slide, s.c.img].map(src => Object.assign(new Image(), { alt: "", decoding: "async", src }));
       try { await Promise.all(altre.map(i => i.decode())); } catch { return; }      /* se ne manca una resta la copertina */
+      await new Promise(ok => poi(s, ok));
       s.pista.append(...altre);
       s.pronta = true;
     })());
@@ -732,8 +795,9 @@
       const da = new DOMMatrix(getComputedStyle(s.pista).transform).m41 / s.pista.offsetWidth;   /* anche a metà di un passo */
       s.ora = a % s.passi.length;
       s.pista.getAnimations().forEach(x => x.cancel());
-      s.pista.style.transform = `translateX(${-100 * s.ora}%)`;
-      if (!fermo.matches) s.pista.animate([{ transform: `translateX(${100 * da}%)` }, { transform: `translateX(${-100 * a}%)` }], tempi);
+      const sposta = x => safari ? { "--sx": x + "%" } : { transform: `translateX(${x}%)` };
+      Object.entries(sposta(-100 * s.ora)).forEach(([p, v]) => s.pista.style.setProperty(p, v));
+      if (!fermo.matches) s.pista.animate([sposta(100 * da), sposta(-100 * a)], tempi);
       s.passi.forEach((p, i) => p.classList.toggle("ora", i === s.ora));
       const via = [s.ora === 0, s.ora === s.passi.length - 1];
       s.frecce.forEach((f, i) => {
@@ -783,7 +847,7 @@
     });
     new IntersectionObserver(voci => {
       inVista = voci[voci.length - 1].isIntersecting;
-      video.forEach(v => (inVista ? v.play().catch(() => {}) : v.pause()));
+      poi(vista, () => video.forEach(v => (inVista ? v.play().catch(() => {}) : v.pause())));
     }, { rootMargin: "200px 0px" }).observe(vista);
   });
 
@@ -796,6 +860,7 @@
       if (r.top > H * .86) return true;
       el.classList.add("visto");
       entrata = performance.now();
+      if (calma && inCarico?.film?.readyState <= 1) togli(inCarico);     /* finirebbe di prepararsi proprio adesso: riparte dopo */
       if (el.classList.contains("stats")) $$("dd", el).forEach(conta);
       return false;
     });

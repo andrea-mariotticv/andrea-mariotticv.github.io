@@ -17,6 +17,10 @@
 @property --su{syntax:"<length-percentage>";inherits:false;initial-value:0px}
 @property --sx{syntax:"<length-percentage>";inherits:false;initial-value:0px}
 @property --luce{syntax:"<number>";inherits:false;initial-value:1}
+@property --zoom{syntax:"<number>";inherits:false;initial-value:1}
+@property --giu{syntax:"<length>";inherits:false;initial-value:0px}
+@property --moto-x{syntax:"<transform-list>";inherits:false;initial-value:scale(1)}
+@property --moto-y{syntax:"<transform-list>";inherits:false;initial-value:scale(1)}
 :root{
   --blu:#2340FF;
   --menta:#2BE88C;
@@ -271,10 +275,11 @@ a.cover:is(:hover,:focus-visible) .cover__foto :is(img,video){scale:1.06}
 
 /* ---------- siti ---------- */
 .site{padding:0 var(--g) var(--sezione);background:linear-gradient(#fff 22vw,var(--bg) 22vw)}
-/* sempre larga quanto la pagina, a filo coi margini: sugli schermi bassi si accorcia in altezza */
+/* sempre larga quanto la pagina, a filo coi margini: sugli schermi bassi si accorcia in altezza.
+   width:100% serve a Safari: senza, restringe il computer e il telefono non gli sta più davanti */
 .site__view{position:relative;display:block;padding-right:clamp(0px,9vw,170px)}
 .site__view :is(img,video),.frame__site :is(img,video){position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:0 0}
-.site__desk{border:clamp(5px,.7vw,10px) solid #2C2F3B;background:var(--nero);position:relative;display:block;aspect-ratio:16/10;max-height:max(100svh - 70px,44vw);overflow:hidden}
+.site__desk{border:clamp(5px,.7vw,10px) solid #2C2F3B;background:var(--nero);position:relative;display:block;width:100%;aspect-ratio:16/10;max-height:max(100svh - 70px,44vw);overflow:hidden}
 .site__phone{
   position:absolute;right:0;bottom:calc(-1*clamp(20px,3.4vw,60px));width:clamp(86px,19vw,330px);
   border:clamp(4px,.6vw,9px) solid #2C2F3B;background:var(--nero);box-shadow:0 0 0 2px var(--bg);
@@ -419,23 +424,21 @@ a.cover:is(:hover,:focus-visible) .cover__foto :is(img,video){scale:1.06}
   .anima .tools:not(.visto) .tools__m b i{font-stretch:62%}
   .anima .offer .tools.visto li{opacity:1;transform:none}
 
-  /* Safari da PC: le transizioni di transform e opacity vanno su un filo a parte, che mentre si scorre resta
-     indietro e poi recupera di colpo. Passando da due variabili il movimento è lo stesso, ma avanza con la pagina.
-     La condizione qui sotto è vera solo in Safari */
-  @supports (font:-apple-system-body){
-    @media (hover:hover) and (pointer:fine){
-      .anima .entra,.anima .entra.visto,.anima .wall,.anima .offer :is(.offer__v,.offer__h) li{transform:translate(var(--sx),var(--su));will-change:transform}
-      .anima .entra,.anima .entra.visto,.anima .offer :is(.offer__v,.offer__h) li{opacity:var(--luce);will-change:transform,opacity}
-      .anima .entra{transition:--luce .7s linear,--su 1s var(--ease)}
-      .anima .entra:not(.visto){--su:38px;--luce:0}
-      .anima .wall{transition:--sx 1.3s var(--ease)}
-      .anima .wall:not(.visto){--sx:9vw;transform:translate(var(--sx),var(--su))}
-      .anima .wall+.wall:not(.visto){--sx:-9vw;transform:translate(var(--sx),var(--su))}
-      .anima .offer :is(.offer__v,.offer__h) li{transition-property:--luce,--su,--sx;transition-duration:.5s,.9s,.9s;transition-timing-function:linear,var(--ease),var(--ease)}
-      .anima .offer .offer__v:not(.visto) li{--su:45%;--luce:0}
-      .anima .offer .offer__h:not(.visto) li{--sx:-12%;--luce:0}
-    }
-  }
+  /* Safari, da PC e da telefono: vedi il capitolo "Safari" più sotto */
+  .safari.anima :is(.entra,.entra.visto,.wall),.safari.anima .offer :is(.offer__v,.offer__h,.tools) li{transform:translate(var(--sx),var(--su));will-change:transform}
+  .safari.anima :is(.entra,.entra.visto),.safari.anima .offer :is(.offer__v,.offer__h,.tools) li{opacity:var(--luce);will-change:transform,opacity}
+  .safari.anima .entra{transition:--luce .7s linear,--su 1s var(--ease)}
+  .safari.anima .entra+.entra{transition-delay:.12s}
+  .safari.anima .entra:not(.visto){--su:38px;--luce:0}
+  .safari.anima .wall{transition:--sx 1.3s var(--ease)}
+  .safari.anima .wall:not(.visto){--sx:9vw;transform:translate(var(--sx),var(--su))}
+  .safari.anima .wall+.wall:not(.visto){--sx:-9vw;transform:translate(var(--sx),var(--su))}
+  .safari.anima .offer :is(.offer__v,.offer__h,.tools) li{transition-property:--luce,--su,--sx;transition-duration:.5s,.9s,.9s;transition-timing-function:linear,var(--ease),var(--ease)}
+  .safari.anima .offer :is(.offer__v,.tools):not(.visto) li{--su:45%;--luce:0}
+  .safari.anima .offer .offer__h:not(.visto) li{--sx:-12%;--luce:0}
+  .safari.anima :is(.cover__cap,.passi,.frecce){--luce:0;opacity:var(--luce);transition:--luce .6s linear calc(.35s + var(--i,0)*.09s)}
+  .safari.anima .visto :is(.cover__cap,.passi,.frecce){--luce:1}
+  .safari.anima .client--parete .wall:not(.visto) :is(.cover__cap,.passi,.frecce){--luce:0;opacity:var(--luce)}
 
   /* sui telefoni anche "Verticale" e "Orizzontale" si stirano una volta sola, partendo dalla linea di base.
      --da = quanto sono alte all'inizio rispetto alla fine: lo calcola main.js */
@@ -471,12 +474,76 @@ a.cover:is(:hover,:focus-visible) .cover__foto :is(img,video){scale:1.06}
   .portrait--dito.visto .gioco{transform:none}
   .portrait--dito.visto .portrait__clip img{transform:translate(-50%,0)}
 
+  .safari .fit--dito>span{--zoom:var(--da,1);transform:scaleY(var(--zoom));will-change:transform}
+  .safari .fit--dito.visto>span{--zoom:1;transform:scaleY(var(--zoom));transition:--zoom 1.1s var(--ease)}
+  .safari .portrait--dito .gioco{--su:78%;transform:translateY(var(--su));transition:--su 1.1s var(--ease);will-change:transform}
+  .safari .portrait--dito .portrait__clip img{--su:38%;transform:translate(-50%,var(--su));transition:--su 1.1s var(--ease);will-change:transform}
+  .safari .portrait--dito.visto :is(.gioco,.portrait__clip img){--su:0px}
+  .safari .gioco :is(i,u,b),.safari .portrait__taglio i{transform:var(--moto-x) var(--moto-y);will-change:transform}
+  .safari .gioco u{--luce:0;opacity:var(--luce);will-change:transform,opacity}
+
+  .safari .hero__go svg{transform:translateY(var(--su));animation-name:accompagna-safari}
+  .safari .hero--lontana .hero__go svg{animation-play-state:paused}
+  @keyframes accompagna-safari{0%,64%,100%{--su:0px}28%{--su:6px}}
+
   /* menu */
   .menu[open] .menu__links a{animation:affiora .6s var(--ease) both}
   .menu[open] .menu__links a:nth-child(2){animation-delay:.06s}
   .menu[open] .menu__links a:nth-child(3){animation-delay:.12s}
   .menu[open] .menu__links a:nth-child(4){animation-delay:.18s}
 }
+
+/* ---------- Safari ----------
+   Safari muove transform, scale, translate e opacity su un filo a parte, che mentre si scorre resta fermo e poi
+   recupera di colpo. Qui passano tutte da variabili registrate: il movimento è lo stesso, ma avanza con la pagina.
+   La classe .safari la mette main.js. Per una nuova animazione basta seguire questi esempi */
+.safari .nav{transform:translateY(var(--su));transition:--su .45s var(--ease),background-color .3s,color .3s;will-change:transform}
+.safari .nav.is-away{--su:-101%}
+.safari .nav:focus-within{--su:0px}
+.safari :is(.strip__item,.cover__foto) video{--luce:0;opacity:var(--luce);transition:--luce .4s linear,--zoom .9s var(--ease)}
+.safari :is(.strip__item,.cover__foto).va video{--luce:1;opacity:var(--luce)}
+.safari a.cover .cover__foto :is(img,video){scale:var(--zoom)}
+.safari a.cover .cover__foto img{transition:--zoom .9s var(--ease)}
+.safari a.cover:is(:hover,:focus-visible) .cover__foto :is(img,video){--zoom:1.06;scale:var(--zoom)}
+.safari .cover .sel{--luce:0;--zoom:.97;opacity:var(--luce);transform:scale(var(--zoom));transition:--luce .2s,--zoom .35s var(--ease)}
+.safari .cover .cover__open{--luce:0;--su:6px;opacity:var(--luce);transform:translateY(var(--su));transition:--luce .2s,--su .35s var(--ease)}
+.safari .cover:is(:hover,:focus-visible) :is(.sel,.cover__open){--luce:1;--zoom:1;--su:0px}
+.safari .pista{transform:translateX(var(--sx))}   /* senza will-change: terrebbe pronta tutta la striscia, e la pagina scatta */
+.safari .passi i{--luce:.35;opacity:var(--luce);transition:--luce .4s linear}
+.safari .passi i.ora{--luce:1}
+.safari .frecce button{opacity:var(--luce);transition:--luce .25s linear,visibility .25s}
+.safari .frecce .via{--luce:0}
+.safari .frecce button::before{transform:scale(var(--zoom));transition:--zoom .35s var(--ease),background-color .2s}
+.safari .frecce button:active::before{--zoom:.88}
+.safari .frame .frame__grip{transform:scale(var(--zoom));transition:--zoom .45s var(--ease)}
+.safari .hero__go svg{translate:0 var(--giu);transition:--giu .45s var(--ease)}
+.safari .btn svg{translate:var(--giu) calc(-1*var(--giu));transition:--giu .3s var(--ease)}
+.safari .btn:hover svg{--giu:3px}
+@media (hover:hover) and (pointer:fine){
+  .safari .frecce button:hover::before{--zoom:1.14}
+  .safari .frame:hover .frame__grip{--zoom:1.15}
+  .safari .hero__go:hover svg{--giu:4px;translate:0 var(--giu)}
+}
+/* iPhone e iPad: mentre un testo entra, Safari deve ridisegnare il meno possibile, altrimenti il testo va a scatti.
+   Il nome che prende peso sta su un livello suo; le copertine si scoprono con una tendina che sale, invece di
+   essere ritagliate di nuovo a ogni fotogramma. A vederle sono uguali a prima */
+@media (prefers-reduced-motion:no-preference) and (hover:none) and (pointer:coarse){
+  .safari.anima .client__name{will-change:transform}
+  .safari.anima .cover__foto,.safari.anima .client--parete .wall:not(.visto) .cover__foto{clip-path:none;transition:none}
+  .safari.anima .cover__foto::after{
+    content:"";position:absolute;inset:-1px;background:color-mix(in srgb,var(--bg) 85%,#000);   /* come lo sfondo di .cover__img */
+    transform:translateY(var(--su));transition:--su 1.1s var(--ease) calc(var(--i,0)*.09s);will-change:transform;
+  }
+  .safari.anima .visto .cover__foto::after{--su:-100%}
+  .safari.anima .client--parete .wall:not(.visto) .cover__foto::after{--su:0px}
+  .safari.anima :is(.cover__cap,.passi,.frecce){will-change:opacity}
+}
+/* sul telefono il nome ha un'altezza già decisa: mentre cambia peso non si ricalcola anche il testo sotto */
+@media (prefers-reduced-motion:no-preference) and (hover:none) and (pointer:coarse) and (max-width:700px){
+  .safari.anima .client__head{align-items:start}
+  .safari.anima .client__name{contain:layout size;height:calc(var(--righe,1)*.84em)}
+}
+
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{transition:none!important;animation:none!important}
