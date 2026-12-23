@@ -32,7 +32,7 @@
   const avanti = () => { if (avviati) dopo.forEach(f => f()); };
   /* el.reel = il file, el.vai = deve andare adesso, el.film = il video, se c'è */
   const carica = async el => {
-    inCarico = true;
+    inCarico = el;
     const v = el.film = document.createElement("video");
     v.muted = v.loop = v.playsInline = v.disablePictureInPicture = true;
     v.preload = "auto";
@@ -42,7 +42,7 @@
     v.innerHTML = fontiReel(el.reel);
     el.append(v);
     if (el.vai) v.play().catch(() => {});
-    await new Promise(ok => { ["canplay", "suspend"].forEach(e => v.addEventListener(e, ok, { once: true })); setTimeout(ok, 5000); });
+    await new Promise(ok => { el.basta = ok; ["canplay", "suspend"].forEach(e => v.addEventListener(e, ok, { once: true })); setTimeout(ok, 5000); });
     inCarico = false;
     avanti();
   };
@@ -327,7 +327,15 @@
 
   /* i reel: la pagina si apre con le copertine, poi i video arrivano uno alla volta dal centro in fuori.
      Vanno solo quelli che si vedono; quelli lontani si tolgono di mezzo, così il sito resta leggero */
-  const inCambio = () => calma && Math.abs(meta - t) > .002;      /* il riquadro sta passando da Reel a Siti o viceversa */
+  const inCambio = () => calma && (presa || Math.abs(meta - t) > .002);   /* il riquadro sta passando da Reel a Siti o viceversa */
+  /* un reel che finisce di prepararsi durante il cambio lo fa scattare: se è ancora a metà si toglie,
+     e riparte a movimento finito. Si vedeva ancora la copertina, quindi a schermo non cambia niente */
+  const rimanda = () => {
+    const el = inCarico;
+    if (!inCambio() || !el || !copertine.includes(el) || !el.film || el.film.readyState > 1) return;
+    togli(el);
+    el.basta();
+  };
   const rivedi = () => {
     if (!avviati || !box) return;
     const coperto = meta > .5, passo = lerp(box.hs0, box.hs1, clamp(t)) * 9 / 16 + box.gap, raggio = box.V / 2 / passo;
@@ -340,7 +348,7 @@
       else if (el.vai) el.film.play().catch(() => {});
       else el.film.pause();
     }
-    if (inCarico || !palcoInVista || inCambio()) return;
+    if (inCarico || !palcoInVista || inCambio() || primaIlSito) return;
     /* prima chi si vede, poi chi sta per entrare da destra */
     const via = lista.filter(({ el, d }) => el.reel && !el.film && (el.vai || (d > 0 && d < raggio + 1.5)))
       .sort((a, b) => b.el.vai - a.el.vai || Math.abs(a.d) - Math.abs(b.d))[0];
@@ -349,14 +357,21 @@
   dopo.push(rivedi);
 
   /* il video del sito si carica solo se chi guarda sceglie "Siti" */
-  let scorre = null;
+  let scorre = null, primaIlSito = false;              /* con "calma" i reel ai lati aspettano che il sito sia partito */
   const proietta = () => {
     const si = meta > .5 && toccato && palcoInVista;
     if (si && !scorre && APERTURA.video && conVideo && !inCambio()) {
       sito.insertAdjacentHTML("beforeend", filmato(APERTURA.video, APERTURA.sito));
       scorre = sito.lastElementChild;
       scorre.muted = true;
+      if (calma) {
+        primaIlSito = true;
+        const via = () => { if (primaIlSito) { primaIlSito = false; rivedi(); } };
+        scorre.addEventListener("playing", via, { once: true });
+        setTimeout(via, 5000);
+      }
     }
+    if (!si) primaIlSito = false;
     if (scorre) si ? scorre.play().catch(() => {}) : scorre.pause();
   };
   new IntersectionObserver(voci => { palcoInVista = voci[voci.length - 1].isIntersecting; proietta(); rivedi(); riposa(); }).observe(palco);
@@ -390,7 +405,7 @@
     if (fermo.matches) { t = meta; p = metaP; vel = velP = 0; disegna(); return; }
     if (!giro) { prima = performance.now(); giro = requestAnimationFrame(molla); }
   };
-  const verso = n => { meta = n; stato(); parti(); };
+  const verso = n => { meta = n; rimanda(); stato(); parti(); };
 
   bottoni.forEach(b => b.addEventListener("click", () => { tocca(); verso(+b.dataset.t); }));
   /* la schermata del sito, già scaricata, si prepara quando il mouse si avvicina: così non rallenta il cambio */
@@ -404,6 +419,7 @@
     const r = riquadro.getBoundingClientRect();
     presa = { x: e.clientX, t, lato: e.clientX < r.left + r.width / 2 ? -1 : 1, mosso: false };
     riquadro.setPointerCapture(e.pointerId);
+    rimanda();
     muoviFreccia();
   });
   riquadro.addEventListener("pointermove", e => {
