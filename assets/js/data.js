@@ -190,7 +190,7 @@ const CONTENUTI = [
     link: "https://www.instagram.com/reel/DWjhkL_iGkC/"
   },
   {
-    titolo: "Trailer dell'evento",
+    titolo: "Trailer dell’evento",
     cliente: "FTC Italy",
     categoria: "reel",
     priorita: 1,
@@ -246,7 +246,7 @@ const CONTENUTI = [
     link: "https://www.instagram.com/p/DbauLwiglLl/"
   },
   {
-    titolo: "Winner of the FTC Judge's Choice Award",
+    titolo: "Winner of the FTC Judge’s Choice Award",
     cliente: "FTC Italy",
     categoria: "post",
     priorita: 2,

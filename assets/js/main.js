@@ -127,12 +127,12 @@
     </article>`).join("");
 
   /* ---------- 2. misurare il carattere ----------
-     larghezza(testo, peso) dà una funzione: allargamento % → larghezza in em */
+     larghezza(html, stile) dà una funzione: allargamento % → larghezza in em */
   const metro = document.createElement("span");
   metro.setAttribute("aria-hidden", "true");
   metro.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;font-size:200px;line-height:1;pointer-events:none";
-  const larghezza = (testo, stile) => {
-    metro.textContent = testo;
+  const larghezza = (html, stile) => {
+    metro.innerHTML = html;
     metro.style.fontWeight = stile.fontWeight;
     metro.style.letterSpacing = parseFloat(stile.letterSpacing) / parseFloat(stile.fontSize) + "em";
     const punti = [];
@@ -418,18 +418,22 @@
 
   /* ---------- 4. parole larghe quanto la pagina ---------- */
   const adatti = $$("[data-fit]").map(el => {
-    const testo = el.textContent;
-    el.innerHTML = `<span>${esc(testo)}</span>`;
-    return { el, span: el.firstChild, testo, da: +el.dataset.from, a: +el.dataset.to, piccolo: +el.dataset.small || 0 };
+    const html = el.innerHTML.trim();
+    el.innerHTML = `<span>${html}</span>`;
+    return { el, span: el.firstChild, html, da: +el.dataset.from, a: +el.dataset.to, piccolo: +el.dataset.small || 0, bordi: (el.dataset.bordi || "0 0").split(" ").map(Number) };
   });
   /* i nomi dei clienti riempiono la loro colonna, anche se domani ne aggiungi uno più lungo */
   const tablet = matchMedia("(max-width:1000px)");
   const nomi = $$(".client__name").map(el => ({ el, righe: el.textContent.split("\n") }));
+  /* ogni lettera ha un po' di vuoto ai lati, e nei titoli grandi si vede: qui quanto, in em.
+     Così i nomi partono a filo con i testi e, sul telefono, finiscono a filo col margine destro */
+  const vuotoSx = r => /^[CGOQ]/.test(r) ? .031 : /^[AJTVWXY]/.test(r) ? 0 : .046;
+  const vuotoDx = r => /[vwyTVWY]$/.test(r) ? .025 : /B$/.test(r) ? .011 : 0;
   const adatta = () => {
     for (const n of nomi) {
-      const L = n.el.parentElement.clientWidth, stretto = innerWidth <= 700, parete = n.el.closest(".client--parete");
-      const inRiga = !parete && !tablet.matches;       /* da PC il nome sta su una riga, accanto al testo */
-      const colonna = inRiga ? n.el.clientWidth * .94 : parete && !stretto ? L * .46 : L;
+      const L = n.el.parentElement.clientWidth, stretto = innerWidth <= 700;
+      const inRiga = !n.el.closest(".client--parete") && !tablet.matches;       /* da PC il nome sta su una riga, accanto al testo */
+      const colonna = inRiga ? n.el.clientWidth * .94 : stretto ? L : L * .46;
       n.el.style.fontSize = Math.min(colonna / (inRiga ? n.emRiga : n.em), innerWidth * (stretto ? .34 : .16)) + "px";
     }
     for (const f of adatti) {
@@ -744,13 +748,19 @@
   const tutto = () => { prepara(); disegna(); adatta(); adatti.forEach(f => { f.fatto = false; }); scorri(); colora(); muovi(); };
   const rimisura = () => {
     document.body.append(metro);
-    parole.forEach(p => { p.em = larghezza(p.el.textContent, getComputedStyle(p.el)); });
-    adatti.forEach(f => { f.em = larghezza(f.testo, getComputedStyle(f.span)); });
+    parole.forEach(p => { p.em = larghezza(esc(p.el.textContent), getComputedStyle(p.el)); });
+    adatti.forEach(f => {
+      const em = larghezza(f.html, getComputedStyle(f.span));
+      /* data-bordi: il vuoto ai lati della prima e dell'ultima lettera, in em. Tolto quello, il titolo tocca i due margini */
+      f.em = s => em(s) - f.bordi[0] - f.bordi[1];
+      f.span.style.left = -f.bordi[0] + "em";
+    });
     nomi.forEach(n => {
       const { letterSpacing, fontSize } = getComputedStyle(n.el);
-      const em = r => larghezza(r, { fontWeight: 800, letterSpacing, fontSize })(62);
-      n.em = Math.max(...n.righe.map(em));
+      const em = r => larghezza(esc(r), { fontWeight: 800, letterSpacing, fontSize })(62);
+      n.em = Math.max(...n.righe.map(r => em(r) - vuotoSx(r) + vuotoDx(r)));
       n.emRiga = em(n.righe.join(" "));
+      n.el.style.cssText += `position:relative;left:${-Math.min(...n.righe.map(vuotoSx))}em`;
     });
     metro.remove();
     tutto();
