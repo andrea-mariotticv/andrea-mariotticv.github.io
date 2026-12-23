@@ -14,6 +14,9 @@
   font-display:swap;
 }
 
+@property --su{syntax:"<length-percentage>";inherits:false;initial-value:0px}
+@property --sx{syntax:"<length-percentage>";inherits:false;initial-value:0px}
+@property --luce{syntax:"<number>";inherits:false;initial-value:1}
 :root{
   --blu:#2340FF;
   --menta:#2BE88C;
@@ -415,6 +418,24 @@ a.cover:is(:hover,:focus-visible) .cover__foto :is(img,video){scale:1.06}
   .anima .tools:not(.visto) .tools__v b{font-stretch:125%}
   .anima .tools:not(.visto) .tools__m b i{font-stretch:62%}
   .anima .offer .tools.visto li{opacity:1;transform:none}
+
+  /* Safari da PC: le transizioni di transform e opacity vanno su un filo a parte, che mentre si scorre resta
+     indietro e poi recupera di colpo. Passando da due variabili il movimento è lo stesso, ma avanza con la pagina.
+     La condizione qui sotto è vera solo in Safari */
+  @supports (font:-apple-system-body){
+    @media (hover:hover) and (pointer:fine){
+      .anima .entra,.anima .entra.visto,.anima .wall,.anima .offer :is(.offer__v,.offer__h) li{transform:translate(var(--sx),var(--su));will-change:transform}
+      .anima .entra,.anima .entra.visto,.anima .offer :is(.offer__v,.offer__h) li{opacity:var(--luce);will-change:transform,opacity}
+      .anima .entra{transition:--luce .7s linear,--su 1s var(--ease)}
+      .anima .entra:not(.visto){--su:38px;--luce:0}
+      .anima .wall{transition:--sx 1.3s var(--ease)}
+      .anima .wall:not(.visto){--sx:9vw;transform:translate(var(--sx),var(--su))}
+      .anima .wall+.wall:not(.visto){--sx:-9vw;transform:translate(var(--sx),var(--su))}
+      .anima .offer :is(.offer__v,.offer__h) li{transition-property:--luce,--su,--sx;transition-duration:.5s,.9s,.9s;transition-timing-function:linear,var(--ease),var(--ease)}
+      .anima .offer .offer__v:not(.visto) li{--su:45%;--luce:0}
+      .anima .offer .offer__h:not(.visto) li{--sx:-12%;--luce:0}
+    }
+  }
 
   /* sui telefoni anche "Verticale" e "Orizzontale" si stirano una volta sola, partendo dalla linea di base.
      --da = quanto sono alte all'inizio rispetto alla fine: lo calcola main.js */
