@@ -166,16 +166,14 @@
   const ALTE = .735;                                   /* altezza delle lettere, in em */
 
   sito.innerHTML = `<img fetchpriority="low" src="${esc(APERTURA.sito)}" alt="" draggable="false">`;
-  /* all'apertura le più importanti sono quelle in vista: la prima al centro, le altre
-     una a destra e una a sinistra; quelle che seguono entrano da destra, in ordine */
-  const lati = telefono ? 1 : 2, destra = [], sinistra = [];
-  APERTURA.reel.forEach((r, i) => (i && i <= lati * 2 && i % 2 === 0 ? sinistra.unshift(r) : destra.push(r)));
-  const giostra = [...destra, ...sinistra];
+  /* la prima sta nella cornice già all'apertura, le altre la seguono verso destra, in ordine;
+     a sinistra si vedono le ultime dell'elenco */
+  const giostra = APERTURA.reel;
   const copertine = [...giostra, ...giostra].map(({ img, video }, i) => {
     const el = document.createElement("div");
     el.className = "strip__item";
     /* prima le copertine che si vedono subito, poi le altre */
-    const n = giostra.length, k = i % n, peso = k === 0 ? "high" : Math.min(k, n - k) > 2 ? "low" : "auto";
+    const n = giostra.length, k = i % n, peso = k === 0 ? "high" : k > 3 && n - k > 2 ? "low" : "auto";
     el.innerHTML = `<img fetchpriority="${peso}" src="${esc(img)}" alt="" decoding="async" draggable="false">`;
     el.reel = video;
     el.fuori = true;
@@ -188,7 +186,7 @@
   const scia = () => (fermo.matches ? 0 : clamp(scrollY / innerHeight, 0, 1.2) * 1.1);
   const distanza = i => { const d = (((i - p - scia()) % N) + N) % N; return d > N / 2 ? d - N : d; };
 
-  let t = 0, meta = 0, vel = 0, p = fermo.matches ? 0 : -3, metaP = 0, velP = 0;
+  let t = 0, meta = 0, vel = 0, p = 0, metaP = 0, velP = 0;
   let giro = 0, prima = 0, box = null, presa = null, toccato = false, gesto = 0;
   const tocca = () => { toccato = true; gesto = performance.now(); };
 
@@ -200,7 +198,7 @@
     larghi = { reel: lungo(diReel), siti: lungo(diSiti), bReel: confine, bSiti: v.width - confine };
     const L = palco.clientWidth, A = palco.clientHeight, V = document.documentElement.clientWidth;
     const riga = getComputedStyle(nome).flexDirection === "row";
-    const spazio = .17, interlinea = riga ? 0 : 12, stacco = riga ? Math.max(18, A * .042) : 20;
+    const spazio = .17, interlinea = riga ? 0 : 14, stacco = riga ? Math.max(18, A * .042) : 28;
     const corpi = s => riga
       ? parole.map(() => L / (parole[0].em(s) + parole[1].em(s) + spazio))
       : parole.map(w => L / w.em(s));
@@ -758,7 +756,6 @@
     addEventListener("load", rimisura);
     let w = 0;
     new ResizeObserver(([e]) => { if (e.contentRect.width !== w || !presa) { w = e.contentRect.width; tutto(); } }).observe(palco);
-    parti();                                          /* la striscia entra scorrendo */
     /* il sito si apre solo da "Siti" o dalla freccia: all'arrivo scorrono i reel e la freccia invita */
     setTimeout(() => { invita = true; riposa(); }, 2400);
     /* le copertine avanzano da sole, anche col mouse sopra e anche ai lati del sito.

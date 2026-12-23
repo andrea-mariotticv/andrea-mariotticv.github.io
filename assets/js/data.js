@@ -7,8 +7,8 @@
 /* ---------------------------------------------------------
    0) APERTURA: cosa scorre nella prima schermata
    ---------------------------------------------------------
-   reel : copertine verticali, dalla più importante. La prima si apre al centro, le
-          successive ai suoi lati, poi arrivano le altre. Mettine almeno 7.
+   reel : copertine verticali, dalla più importante. La prima è già nella cornice bianca
+          all'apertura, le altre la seguono verso destra, in ordine. Mettine almeno 7.
           img = copertina, video = il reel intero, senza audio ("" per lasciare la copertina)
    sito : la schermata che compare quando il riquadro diventa orizzontale
    video: lo scroll del sito, parte quando chi guarda sceglie "Siti"

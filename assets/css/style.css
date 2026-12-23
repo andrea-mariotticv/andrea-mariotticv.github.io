@@ -113,13 +113,10 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square}
 .hero{
   position:relative;height:100svh;min-height:600px;overflow:clip;
   padding:calc(var(--nav) + 6px) var(--g) clamp(20px,2.4vw,40px);
-  display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto;gap:clamp(14px,2.2vh,24px) clamp(24px,4vw,64px);
+  display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr);gap:clamp(14px,2.2vh,24px);
 }
-.hero__intro{grid-area:1/1;max-width:42em}
-.hero__role{font-weight:700;font-size:clamp(19px,1.5vw,23px);line-height:1.2;letter-spacing:-.01em;margin-bottom:.3em}
-.hero__text{line-height:1.42;text-wrap:pretty}
-.hero__side{grid-area:1/2;align-self:end;display:flex;align-items:center;gap:clamp(18px,2vw,32px)}
-.hero__stage{grid-area:2/1/3/3;position:relative}
+.hero__side{grid-area:1/1;display:flex;align-items:center;justify-content:flex-end;gap:clamp(18px,2vw,32px)}
+.hero__stage{grid-area:2/1;position:relative}
 
 /* la striscia: posizioni e misure le calcola main.js */
 .strip__item{position:absolute;top:0;left:50%;overflow:hidden;cursor:pointer;background:rgb(0 0 0/.2);will-change:transform}
@@ -361,8 +358,8 @@ a.cover:is(:hover,:focus-visible) .cover__foto :is(img,video){scale:1.06}
   .word{animation:sale 1.1s var(--ease) both .15s}
   .word+.word{animation-delay:.28s}
   @keyframes sale{from{transform:translateY(115%)}to{transform:none}}
-  .hero__intro>*,.hero__side>*{animation:affiora .8s var(--ease) both .35s}
-  .hero__intro>:last-child,.hero__side>:last-child{animation-delay:.47s}
+  .hero__side>*{animation:affiora .8s var(--ease) both .35s}
+  .hero__side>:last-child{animation-delay:.47s}
   @keyframes affiora{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
   /* la freccetta di "Guarda i reel" accompagna verso il basso, poi riposa */
   .hero__go svg{animation:accompagna 2.8s ease-in-out 2.4s infinite}
@@ -455,16 +452,15 @@ a.cover:is(:hover,:focus-visible) .cover__foto :is(img,video){scale:1.06}
 
 /* ---------- schermi medi e telefono ---------- */
 @media (max-width:900px),(max-aspect-ratio:1/1){
-  /* apertura impilata: striscia, nome su due righe, comandi e testo in fondo */
-  .hero{grid-template:minmax(0,1fr) auto auto/minmax(0,1fr);gap:18px;min-height:620px}
-  .hero__stage{grid-area:1/1}
-  .hero__side{grid-area:2/1;flex-direction:row-reverse;justify-content:space-between}
-  .hero__intro{grid-area:3/1;max-width:36em}
+  /* apertura impilata: comandi, striscia, nome su due righe in fondo */
+  .hero{gap:20px;min-height:620px;padding-bottom:26px}
+  .hero__side{flex-direction:row-reverse;justify-content:space-between}
   .hero__name{flex-direction:column;align-items:flex-start}
   .word+.word{margin-top:-.02em}
   /* qui il riquadro largo tocca i bordi: la maniglia rientra, così si vede intera */
   .frame__grip{right:calc(-22px + 12px*var(--k,0))}
 }
+@media (max-width:700px) and (orientation:portrait){.hero{min-height:540px}}   /* sta tutta anche nei telefoni piccoli */
 @media (max-width:700px){
   :root{--nav:60px}
   .about__top{grid-template-columns:minmax(0,1fr)}
@@ -474,7 +470,6 @@ a.cover:is(:hover,:focus-visible) .cover__foto :is(img,video){scale:1.06}
   body{font-size:16px}
   .nav__links{display:none}
   .nav__open{display:block}
-  .hero__role{display:none}
   .switch button,.switch__velo span{padding:0 14px}
   .chapter{padding-top:72px}#siti{padding-top:clamp(96px,28vw,160px)}
   .chapter__text,.site__info,.client--parete .client__head,.legal section{grid-template-columns:minmax(0,1fr)}
