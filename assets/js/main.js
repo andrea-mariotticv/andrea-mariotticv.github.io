@@ -149,7 +149,7 @@
   /* ---------- 3. apertura: la striscia di lavori e il riquadro che cambia formato ----------
      t = formato (0 verticale, 1 orizzontale), p = quale copertina sta al centro */
   const palco = $("#palco"), riquadro = $("#riquadro"), misura = $("#misura"), nome = $("#nome"), sito = $("#sito");
-  const parole = $$(".word", nome).map(el => ({ el }));
+  const parole = $$(".word", nome).map(el => ({ el })), tt = $(".word__t", nome);
   const bottoni = $$(".switch button"), vai = $("#vai");
   /* il selettore: una copia bianca sopra i due bottoni, ritagliata su quello attivo */
   const velo = document.createElement("span");
@@ -207,11 +207,14 @@
     /* sugli schermi bassi il nome si stringe meno, così i lavori restano grandi */
     let stretto = 62;
     while (stretto < 125 && resta(stretto) < A * .5) stretto += 3;
+    /* col nome stretto le barre delle due t di "Mariotti" si sfiorano e passerebbe un filo di sfondo:
+       si chiude lo spazio che resta (cresce con la larghezza del carattere) e si sovrappongono appena */
+    const unite = stretto < 90 ? -(.007 + (stretto - 62) * .00047) : 0;
     const h0 = resta(125), hs1 = resta(stretto), h1 = Math.min(hs1, L * 9 / 16);
     box = {
       V, corpi, stretto, hs0: h0, hs1, h0, h1, w0: h0 * 9 / 16, w1: h1 * 16 / 9,
       spinge: h1 > hs1 - 1,                            /* c'è posto: il riquadro spinge le altre ai lati */
-      gap: clamp(L * .011, 8, 20), interlinea
+      gap: clamp(L * .011, 8, 20), interlinea, unite, riga
     };
   };
 
@@ -283,10 +286,14 @@
 
   const disegna = () => {
     const s = clamp(lerp(125, box.stretto, t), 62, 125);
+    const unite = box.unite * clamp(t);
     box.corpi(s).forEach((c, i) => {
+      /* su due righe "Mariotti" recupera lo spazio tolto fra le t e arriva al margine come "Andrea" */
+      if (i && !box.riga) c *= parole[i].em(s) / (parole[i].em(s) + unite);
       parole[i].el.style.fontStretch = s + "%";
       parole[i].el.style.fontSize = c + "px";
     });
+    tt.style.letterSpacing = -.03 + unite + "em";
 
     const hs = lerp(box.hs0, box.hs1, t), ws = hs * 9 / 16;
     const h = lerp(box.h0, box.h1, t), w = lerp(box.w0, box.w1, t);

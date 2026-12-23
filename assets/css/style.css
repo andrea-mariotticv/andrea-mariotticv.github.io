@@ -354,7 +354,7 @@ a.cover:is(:hover,:focus-visible) .cover__foto :is(img,video){scale:1.06}
    La classe .anima la mette main.js: senza JavaScript, o con "riduci movimento", tutto è già visibile. */
 @media (prefers-reduced-motion:no-preference){
   /* apertura: il nome sale da sotto, una parola dopo l'altra */
-  .hero__name{clip-path:inset(-20% -3% -.03em -3%)}
+  .hero__name{clip-path:inset(-20% -3% -4%)}       /* in basso un po' d'aria: le lettere tonde scendono sotto la riga */
   .word{animation:sale 1.1s var(--ease) both .15s}
   .word+.word{animation-delay:.28s}
   @keyframes sale{from{transform:translateY(115%)}to{transform:none}}
