@@ -537,13 +537,45 @@ a.cover:is(:hover,:focus-visible) .cover__foto :is(img,video){scale:1.06}
   .safari.anima .visto .cover__foto::after{--su:-100%}
   .safari.anima .client--parete .wall:not(.visto) .cover__foto::after{--su:0px}
   .safari.anima :is(.cover__cap,.passi,.frecce){will-change:opacity}
+
+  /* Quando la barra di Safari si ritira o torna, la finestra cambia altezza e Safari annulla le transition in corso
+     sugli elementi che hanno misure in vw, vh o svh (anche dentro --g, --gap, clamp): arrivano alla fine di colpo.
+     Le animation invece continuano. Quindi qui ogni entrata è una animation con gli stessi tempi della transition */
+  .safari.anima .entra.visto{transition:none;animation:da-luce .7s linear backwards,da-sotto 1s var(--ease) backwards}
+  .safari.anima .entra+.entra.visto{animation-delay:.12s}
+  .safari.anima .wall.visto{transition:none;animation:da-destra 1.3s var(--ease) backwards}
+  .safari.anima .wall+.wall.visto{animation-name:da-sinistra}
+  .safari.anima .offer :is(.offer__v,.offer__h,.tools).visto{transition:none;animation:apri-su 1.2s var(--ease) backwards}
+  .safari.anima .offer .offer__h.visto{animation-name:apri-destra}
+  .safari.anima .offer .tools.visto{animation-name:apri-giu}
+  .safari.anima .offer :is(.offer__v,.offer__h,.tools).visto li{
+    transition:none;animation:da-luce .5s linear backwards,da-meta .9s var(--ease) backwards;animation-delay:calc(.25s + var(--i,0)*.08s);
+  }
+  .safari.anima .offer .offer__h.visto li{animation-name:da-luce,da-lato}
+  .safari.anima .tools.visto :is(.tools__h,.tools__v) b{transition:none;animation:da-stretto 1.1s var(--ease) .45s backwards}
+  .safari.anima .tools.visto .tools__v b{animation-name:da-largo}
+  /* il menu va e viene di continuo, quindi resta una transition: i margini in vw passano a quello che contiene */
+  .safari .nav{padding-inline:0}
+  .safari .nav__logo{margin-left:max(var(--g),env(safe-area-inset-left))}
+  .safari .nav__links{margin-right:max(var(--g),env(safe-area-inset-right))}
+  .safari .nav__open{margin-right:calc(max(var(--g),env(safe-area-inset-right)) - 16px)}
 }
+@keyframes da-luce{from{--luce:0}}
+@keyframes da-sotto{from{--su:38px}}
+@keyframes da-meta{from{--su:45%}}
+@keyframes da-lato{from{--sx:-12%}}
+@keyframes da-destra{from{--sx:9vw}}
+@keyframes da-sinistra{from{--sx:-9vw}}
+@keyframes apri-su{from{clip-path:inset(100% 0 0 0)}}
+@keyframes apri-destra{from{clip-path:inset(0 100% 0 0)}}
+@keyframes apri-giu{from{clip-path:inset(0 0 100% 0)}}
+@keyframes da-stretto{from{font-stretch:62%}}
+@keyframes da-largo{from{font-stretch:125%}}
 /* sul telefono il nome ha un'altezza già decisa: mentre cambia peso non si ricalcola anche il testo sotto */
 @media (prefers-reduced-motion:no-preference) and (hover:none) and (pointer:coarse) and (max-width:700px){
   .safari.anima .client__head{align-items:start}
   .safari.anima .client__name{contain:layout size;height:calc(var(--righe,1)*.84em)}
-  /* la striscia che scorre deve essere un blocco unico, come .wall. Altrimenti Safari su iPhone tratta ogni copertina
-     come un livello a sé, e il testo lì sopra compare di colpo invece di entrare piano */
+  /* la striscia che scorre è un blocco unico, come .wall: meno livelli intorno al testo che entra */
   .safari.anima :is(.client--mosaico,.client--fila) .client__media{will-change:transform}
 }
 
