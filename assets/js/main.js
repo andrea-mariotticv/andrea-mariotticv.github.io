@@ -25,6 +25,8 @@
   const fontiReel = src => fonti(src, "05");
   const fontiSito = src => fonti(telefono ? src.replace(/\.mp4$/, "-piccolo.mp4") : src, "09");
 
+  /* in Safari ogni video che parte può fermare la pagina per un attimo: da PC partono solo a movimenti finiti */
+  const calma = /^Apple/.test(navigator.vendor) && !colDito;
   let avviati = false, inCarico = false, entrata = -1e4;   /* entrata = quando è comparso l'ultimo pezzo di pagina */
   const dopo = [];                                     /* chi vuole sapere quando si può caricare il prossimo */
   const avanti = () => { if (avviati) dopo.forEach(f => f()); };
@@ -165,7 +167,7 @@
   let larghi = { reel: 0, siti: 0, bReel: 0, bSiti: 0 };
   const ALTE = .735;                                   /* altezza delle lettere, in em */
 
-  sito.innerHTML = `<img fetchpriority="low" src="${esc(APERTURA.sito)}" alt="" draggable="false">`;
+  sito.innerHTML = `<img fetchpriority="low" src="${esc(APERTURA.sito)}" alt=""${calma ? ' decoding="async"' : ""} draggable="false">`;
   /* la prima sta nella cornice già all'apertura, le altre la seguono verso destra, in ordine;
      a sinistra si vedono le ultime dell'elenco */
   const giostra = APERTURA.reel;
@@ -325,6 +327,7 @@
 
   /* i reel: la pagina si apre con le copertine, poi i video arrivano uno alla volta dal centro in fuori.
      Vanno solo quelli che si vedono; quelli lontani si tolgono di mezzo, così il sito resta leggero */
+  const inCambio = () => calma && Math.abs(meta - t) > .002;      /* il riquadro sta passando da Reel a Siti o viceversa */
   const rivedi = () => {
     if (!avviati || !box) return;
     const coperto = meta > .5, passo = lerp(box.hs0, box.hs1, clamp(t)) * 9 / 16 + box.gap, raggio = box.V / 2 / passo;
@@ -337,7 +340,7 @@
       else if (el.vai) el.film.play().catch(() => {});
       else el.film.pause();
     }
-    if (inCarico || !palcoInVista) return;
+    if (inCarico || !palcoInVista || inCambio()) return;
     /* prima chi si vede, poi chi sta per entrare da destra */
     const via = lista.filter(({ el, d }) => el.reel && !el.film && (el.vai || (d > 0 && d < raggio + 1.5)))
       .sort((a, b) => b.el.vai - a.el.vai || Math.abs(a.d) - Math.abs(b.d))[0];
@@ -349,7 +352,7 @@
   let scorre = null;
   const proietta = () => {
     const si = meta > .5 && toccato && palcoInVista;
-    if (si && !scorre && APERTURA.video && conVideo) {
+    if (si && !scorre && APERTURA.video && conVideo && !inCambio()) {
       sito.insertAdjacentHTML("beforeend", filmato(APERTURA.video, APERTURA.sito));
       scorre = sito.lastElementChild;
       scorre.muted = true;
@@ -374,7 +377,12 @@
     if (!presa) { vel += ((meta - t) * 130 - vel * 19) * dt; t += vel * dt; }
     velP += ((metaP - p) * 70 - velP * 15) * dt; p += velP * dt;
     const arrivati = Math.abs(meta - t) < .0008 && Math.abs(vel) < .004 && Math.abs(metaP - p) < .0008 && Math.abs(velP) < .004;
-    if (arrivati) { t = meta; p = metaP; vel = velP = 0; giro = 0; disegna(); return; }
+    if (arrivati) {
+      t = meta; p = metaP; vel = velP = 0; giro = 0;
+      disegna();
+      if (calma) { proietta(); rivedi(); }              /* quello che aspettava la fine del movimento */
+      return;
+    }
     disegna();
     giro = requestAnimationFrame(molla);
   };
@@ -385,6 +393,8 @@
   const verso = n => { meta = n; stato(); parti(); };
 
   bottoni.forEach(b => b.addEventListener("click", () => { tocca(); verso(+b.dataset.t); }));
+  /* la schermata del sito, già scaricata, si prepara quando il mouse si avvicina: così non rallenta il cambio */
+  if (calma) [riquadro, bottoni[0].parentElement].forEach(el => el.addEventListener("pointerenter", () => { sito.firstElementChild.decode().catch(() => {}); }));
 
   riquadro.addEventListener("pointerdown", e => {
     /* sui reel risponde solo la freccia; col sito aperto tutto il riquadro, per tornare indietro */
@@ -664,9 +674,8 @@
   /* nelle sezioni vanno i reel che si vedono; quelli rimasti lontani si tolgono */
   if (conVideo) {
     const reel = $$(".cover__foto[data-reel]");
-    /* in Safari ogni video che parte ferma la pagina per un attimo: da PC aspettano che testi e copertine
-       siano entrati, e fra uno e l'altro si lascia respirare la pagina. Intanto si vede la copertina */
-    const calma = /^Apple/.test(navigator.vendor) && !colDito;
+    /* con "calma" aspettano che testi e copertine siano entrati, e fra uno e l'altro si lascia respirare
+       la pagina. Intanto si vede la copertina */
     let finito = -1e4, attende = 0;
     const prossimo = () => {
       clearTimeout(attende);
